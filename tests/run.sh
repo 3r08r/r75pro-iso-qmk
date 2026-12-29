@@ -11,4 +11,4 @@ for test in tests/host/test_*.c; do
     "build/tests/$name"
 done
 python3 -m unittest discover -s tests/py
-if [ -d tests/js ]; then node --test tests/js/; fi
+if [ -d tests/js ]; then node --test tests/js/*.test.js; fi

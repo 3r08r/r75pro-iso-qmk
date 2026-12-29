@@ -1,7 +1,6 @@
 """The r75 command."""
 import contextlib
 import io
-import json
 import os
 import subprocess
 import sys
@@ -57,13 +56,15 @@ class KeysTest(unittest.TestCase):
             with self.subTest(text), self.assertRaises(ValueError):
                 keys.parse_duration(text)
 
-    def test_layout_file_matches_the_keyboard_definition(self):
-        with open(os.path.join(ROOT, "r75", "layout.json"), encoding="utf-8") as f:
-            written = f.read()
-        generated = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_layout.py"), "-"],
-                                   capture_output=True, text=True, check=True).stdout
-        self.assertEqual(written, generated)
-        self.assertEqual(len(json.loads(written)), 83)
+    def test_layout_files_match_the_keyboard_definition(self):
+        for path, option in ((("r75", "layout.json"), "-"), (("editor", "layout.js"), "--js")):
+            with self.subTest(path[1]):
+                with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
+                    written = f.read()
+                generated = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen_layout.py"), option],
+                                           capture_output=True, text=True, check=True).stdout
+                self.assertEqual(written, generated)
+        self.assertEqual(len(keys.LAYOUT), 83)
 
 
 class CliTest(unittest.TestCase):

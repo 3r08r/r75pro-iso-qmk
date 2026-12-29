@@ -18,8 +18,7 @@ Solange die Firmware läuft, geht es auch ohne Knopf: `tools/bootloader.py`.
     tools/build-wb32.sh                       # einmalig, baut die gepatchten Tools
     tools/flash.sh backup/stock-firmware-e485.bin
 
-Danach bei Bedarf die Belegung zurückschreiben: `tools/via-restore.py <sicherung.json>`
-(kommt mit Task 4).
+Danach bei Bedarf die Belegung zurückschreiben: `tools/via-restore.py <sicherung.json>`.
 
 Geprüft am 29.12.2026: Backup zurückgeschrieben, 256 KB zurückgelesen, byte-gleich.
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>R75 Farbeditor</title>
+<style>
+  body { margin: 0; padding: 24px; background: #15171a; color: #e7e9ec; font: 14px/1.4 system-ui, sans-serif; }
+  main { width: 848px; margin: 0 auto; }
+  header, .row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  h1 { font-size: 18px; margin: 0 auto 0 0; }
+  button { background: #2a2e34; color: inherit; border: 1px solid #3d434b; border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  button:hover:enabled { background: #343a42; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.active { border-color: #7ab4ff; box-shadow: inset 0 0 0 1px #7ab4ff; }
+  #status { min-height: 20px; color: #9aa2ad; margin-bottom: 16px; }
+  #status.error { color: #ff8a80; }
+  #keyboard { position: relative; margin-bottom: 20px; user-select: none; }
+  .key { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+         border: 2px solid #3d434b; border-radius: 6px; background: #22262b; padding: 0; font-size: 12px; }
+  .key:disabled { opacity: 1; }
+  .key.selected { border-color: #fff; box-shadow: 0 0 0 2px #7ab4ff; }
+  input[type=color] { width: 48px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .spacer { flex: 1; }
+  .hint { color: #9aa2ad; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>R75 Farbeditor</h1>
+    <button id="connect">Verbinden</button>
+  </header>
+  <div id="status">Nicht verbunden.</div>
+  <div class="row">
+    <span>Profil</span>
+    <button class="profile" data-profile="0" disabled>1</button>
+    <button class="profile" data-profile="1" disabled>2</button>
+    <button class="profile" data-profile="2" disabled>3</button>
+    <span class="hint">Klick wählt eine Taste, Umschalt+Klick wählt mehrere.</span>
+  </div>
+  <div id="keyboard"></div>
+  <div class="row">
+    <label for="color">Farbe</label>
+    <input type="color" id="color" value="#ff8800">
+    <button id="paint" disabled>Auswahl färben</button>
+    <button id="paint-all" disabled>Alles färben</button>
+    <span class="spacer"></span>
+    <button id="save" disabled>In Tastatur speichern</button>
+    <button id="revert" disabled>Verwerfen</button>
+  </div>
+  <div class="hint">Speichern und Verwerfen gelten für alle drei Profile.</div>
+</main>
+<script src="layout.js"></script>
+<script src="protocol.js"></script>
+<script src="device.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
