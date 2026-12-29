@@ -1,0 +1,27 @@
+diff --git a/src_common/dfufw.c b/src_common/dfufw.c
+index ab23885..3c749cd 100644
+--- a/src_common/dfufw.c
++++ b/src_common/dfufw.c
+@@ -316,7 +316,8 @@ void write_fm_to_flash(dfu_dev_t *pdfu, uint32_t addr, uint8_t *fm_data, uint32_
+     if (remain)
+       remain = 0;
+   }
+-  if (size < FLASH_PAGE_SIZE)
++  /* size 0 means the file ended on a page boundary: do not touch the page after it */
++  if (size > 0 && size < FLASH_PAGE_SIZE)
+   {
+     fn_read_data(pdfu, page_addr, page_buf, FLASH_PAGE_SIZE);
+     fn_erase_pages(pdfu, page_addr, 1);
+diff --git a/src_common/dfufwdevice.c b/src_common/dfufwdevice.c
+index 3919ace..e521c5e 100644
+--- a/src_common/dfufwdevice.c
++++ b/src_common/dfufwdevice.c
+@@ -136,6 +136,8 @@ static void fn_erase(dfu_dev_t *pdfu,
+ extern uint8_t toolbox_mode;
+ void fn_unread_protection(dfu_dev_t *pdfu)
+ {
++  errx(EX_SOFTWARE, "UNPROTECT BLOCKED: the chip reports read protection, nothing was unlocked");
++
+   char ch = 0;
+   int timeout = UNREAD_PROT_TIMEOUT;
+   uint8_t page_buf[FLASH_PAGE_SIZE] = {0};
