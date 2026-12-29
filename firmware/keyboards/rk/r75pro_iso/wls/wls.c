@@ -1,5 +1,7 @@
 // Copyright 2024 sdk66 (@sdk66)
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "lights.h"
+#include "snaptap.h"
 #include "wls.h"
 #include "usb_main.h"
 
@@ -327,6 +329,12 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
     uint8_t *value_id   = &(data[2]);
     uint8_t *value_data = &(data[3]);
 
+    // colour profiles and live colours; no activity, so the PC cannot keep the keyboard awake
+    if (lights_is_packet(data)) {
+        lights_handle(data, timer_read32(), snaptap_enabled());
+        return;
+    }
+
     hs_rgb_blink_set_timer(timer_read32());
 
     switch (*command_id) {
@@ -363,8 +371,9 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
 }
 
 bool via_command_kb(uint8_t *data, uint8_t length) {
-    
-    hs_rgb_blink_set_timer(timer_read32());
+    if (!lights_is_packet(data)) {
+        hs_rgb_blink_set_timer(timer_read32());
+    }
     
     // if (hs_via_custom_value_command_kb(data, length) != false){
     //     replaced_hid_send(data, length);

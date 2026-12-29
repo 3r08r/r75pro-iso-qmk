@@ -84,6 +84,10 @@
 #define EXTERNAL_FLASH_SPI_SLAVE_SELECT_PIN C12
 #define WEAR_LEVELING_LOGICAL_SIZE (WEAR_LEVELING_BACKING_SIZE / 2)
 
+/* radio module: wait this long for its acknowledgement before sending a packet again. With the
+ * stock 10 ms about 3 in 1000 replies arrived twice over the dongle, which throws VIA off. */
+#define MD_SNED_PKT_TIMEOUT 30
+
 /* RGB matrix */
 #define WS2812_BYTE_ORDER WS2812_BYTE_ORDER_GRB
 #define RGB_MATRIX_FRAMEBUFFER_EFFECTS
@@ -91,5 +95,6 @@
 #define WS2812_SPI_DRIVER SPIDM2
 #define WS2812_SPI_DIVISOR 32
 
-/* keyboard settings: confinfo (4 bytes) and one colour choice per cycled effect (16 bytes) */
-#define EECONFIG_KB_DATA_SIZE (4 + 16)
+/* keyboard settings: confinfo (4 bytes), one colour choice per cycled effect (16 bytes) and
+ * the colour profiles (lights_saved_t, 739 bytes) */
+#define EECONFIG_KB_DATA_SIZE (4 + 16 + 739)

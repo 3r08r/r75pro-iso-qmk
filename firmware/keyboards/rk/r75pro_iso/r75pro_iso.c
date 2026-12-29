@@ -5,6 +5,7 @@
 // Left out: on-keyboard colour recording, vendor test keys, the debounce toggle.
 
 #include QMK_KEYBOARD_H
+#include "lights.h"
 #include "snaptap.h"
 #include "stock_rgb.h"
 #include "wls/wls.h"
@@ -34,6 +35,9 @@ typedef union {
 confinfo_t confinfo;
 
 #define CONFINFO_OFFSET 0 // in the keyboard datablock
+#define LIGHTS_OFFSET 20  // after confinfo (4 bytes) and the stock colour choices (16 bytes)
+_Static_assert(LIGHTS_OFFSET + sizeof(lights_saved_t) == EECONFIG_KB_DATA_SIZE, "keyboard datablock layout");
+_Static_assert(RGB_MATRIX_CUSTOM_PROFILE == 45, "effect number listed in via/r75pro_iso.json");
 #define keymap_is_mac_system() (get_highest_layer(default_layer_state) == _MBL)
 
 void hs_reset_settings(void);
@@ -167,6 +171,42 @@ static void ind_set_blink(ind_status_t status) {
 static const snaptap_io_t snaptap_io  = {register_code, unregister_code};
 static const uint8_t      snaptap_leds[] = {48, 52, 53, 54}; // W A S D
 
+static uint8_t previous_effect = RGB_MATRIX_DEFAULT_MODE; // shown before a profile was chosen
+
+static void lights_load(lights_saved_t *out) {
+    eeconfig_read_kb_datablock(out, LIGHTS_OFFSET, sizeof(*out));
+}
+
+// choosing a profile selects the effect that draws it, leaving it goes back
+static void lights_store_active(uint8_t active) {
+    eeconfig_update_kb_datablock(&active, LIGHTS_OFFSET, sizeof(active));
+    if (active != LIGHTS_NONE) {
+        if (rgb_matrix_get_mode() != RGB_MATRIX_CUSTOM_PROFILE) {
+            previous_effect = rgb_matrix_get_mode();
+            rgb_matrix_mode(RGB_MATRIX_CUSTOM_PROFILE);
+        }
+    } else if (rgb_matrix_get_mode() == RGB_MATRIX_CUSTOM_PROFILE) {
+        rgb_matrix_mode(previous_effect);
+    }
+}
+
+static void lights_store_profiles(const lights_saved_t *s) {
+    eeconfig_update_kb_datablock(s, LIGHTS_OFFSET, sizeof(*s));
+}
+
+static const lights_storage_t lights_storage = {lights_load, lights_store_active, lights_store_profiles};
+
+// a new datablock: every profile white, none shown
+static void lights_write_defaults(void) {
+    uint8_t white[LIGHTS_LEDS * sizeof(lights_rgb_t)];
+    uint8_t none = LIGHTS_NONE;
+    memset(white, 0xFF, sizeof(white));
+    eeconfig_update_kb_datablock(&none, LIGHTS_OFFSET, sizeof(none));
+    for (uint8_t i = 0; i < LIGHTS_PROFILES; i++) {
+        eeconfig_update_kb_datablock(white, LIGHTS_OFFSET + 1 + i * sizeof(white), sizeof(white));
+    }
+}
+
 static void set_pin_status(uint32_t pin, uint8_t status) {
     gpio_write_pin(pin, status);
 }
@@ -231,6 +271,7 @@ static void eeconfig_confinfo_default(void) {
     confinfo.sleep_timeout = 7;
     confinfo.devs          = wireless_get_current_devs();
     eeconfig_init_kb_datablock();
+    lights_write_defaults();
     eeconfig_confinfo_update();
 
 #if defined(NKRO_ENABLE) && defined(FORCE_NKRO)
@@ -258,6 +299,7 @@ void all_led_off(void) {
 
 void keyboard_post_init_kb(void) {
     eeconfig_confinfo_init();
+    lights_init(&lights_storage);
 
     // an effect saved by another build may not exist here: nothing would be drawn
     if (rgb_matrix_get_mode() >= RGB_MATRIX_EFFECT_MAX) {
@@ -451,6 +493,11 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     }
 
     switch (keycode) {
+        case PROF_1 ... PROF_3:
+            if (record->event.pressed) {
+                lights_show(keycode - PROF_1);
+            }
+            return false;
         case SNAP_TOG:
             if (record->event.pressed) {
                 snaptap_set(!snaptap_enabled());
@@ -558,12 +605,17 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
             return false;
         case RM_NEXT:
             if (record->event.pressed) {
-                stock_rgb_next_effect();
+                if (rgb_matrix_get_mode() == RGB_MATRIX_CUSTOM_PROFILE) {
+                    lights_show(LIGHTS_NONE); // back to the effect before the profile
+                } else {
+                    stock_rgb_next_effect();
+                }
                 start_hsv = rgb_matrix_get_hsv();
             }
             return false;
         case RM_HUEU:
-            if (record->event.pressed) {
+            // a profile has its own colours; cycling would overwrite another effect's choice
+            if (record->event.pressed && rgb_matrix_get_mode() != RGB_MATRIX_CUSTOM_PROFILE) {
                 stock_rgb_next_color();
                 start_hsv = rgb_matrix_get_hsv();
             }
@@ -716,6 +768,17 @@ void housekeeping_task_user(void) {
 
     hs_rgb_blink_hook_user();
 
+    // effects are also changed in VIA: keep "which profile is shown" in step
+    static uint8_t shown_mode = 0;
+    if (rgb_matrix_get_mode() != shown_mode) {
+        shown_mode = rgb_matrix_get_mode();
+        if (shown_mode == RGB_MATRIX_CUSTOM_PROFILE) {
+            if (lights_active() == LIGHTS_NONE) lights_show(0);
+        } else if (lights_active() != LIGHTS_NONE) {
+            lights_show(LIGHTS_NONE);
+        }
+    }
+
     // without backlight Snap Tap shows on the Win LED, otherwise it could be on unnoticed
     static bool win_led_taken = false;
     if (snaptap_enabled() && !rgb_matrix_is_enabled()) {
@@ -739,6 +802,16 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
     }
 
     hs_usb_charing_switch();
+
+    // live colours from the PC lie over whatever is shown, dimmed like the rest
+    uint32_t now = timer_read32();
+    for (uint8_t i = led_min; i < led_max; i++) {
+        lights_rgb_t c;
+        if (lights_live_color(i, now, &c)) {
+            c = lights_scale(c, rgb_matrix_get_val(), RGB_MATRIX_MAXIMUM_BRIGHTNESS);
+            rgb_matrix_set_color(i, c.r, c.g, c.b);
+        }
+    }
 
     // before the stock indicators, so connection and battery keep priority
     if (snaptap_enabled()) {
