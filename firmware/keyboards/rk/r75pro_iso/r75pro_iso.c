@@ -6,6 +6,7 @@
 
 #include QMK_KEYBOARD_H
 #include "lights.h"
+#include "linkdrop.h"
 #include "snaptap.h"
 #include "stock_rgb.h"
 #include "wls/wls.h"
@@ -481,12 +482,9 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     if (!process_record_wls(keycode, record)) {
         return false;
     }
-    if (confinfo.devs != DEVS_USB && *md_getp_state() == MD_STATE_DISCONNECTED) {
-        if (IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode)) {
-            // Snap Tap must see every release, or it keeps a key "held" and sends it again later
-            if (!record->event.pressed) snaptap_process(keycode, false);
-            return false;
-        }
+    if (link_drops(IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode), record->event.pressed,
+                   confinfo.devs != DEVS_USB && *md_getp_state() == MD_STATE_DISCONNECTED)) {
+        return false;
     }
     if (!snaptap_process(keycode, record->event.pressed)) {
         return false;
