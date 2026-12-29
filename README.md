@@ -116,6 +116,19 @@ geht VIA nicht, wie schon mit der Original-Firmware: Antworten kommen über Funk
 doppelt, und usevia.app kommt damit nicht zurecht. Editor und `r75` wiederholen und prüfen deshalb
 jeden Befehl.
 
+## Dongle koppeln
+
+Nur nötig, wenn die Tastatur den Dongle nicht mehr findet oder er einen neuen Namen bekommen soll.
+
+1. Kabel ab, Schalter auf 2.4G.
+2. Fn+P etwa 3 Sekunden halten, bis P schnell blinkt.
+3. Erst jetzt den Dongle einstecken (steckt er schon: kurz raus und wieder rein) und die Tastatur
+   nah daneben halten.
+
+Klappt es nicht, schläft die Tastatur nach etwa 10 Sekunden ein. Die alte Kopplung ist dann schon
+gelöscht, also noch einmal versuchen. Meldet sich der Dongle am PC gar nicht an: Staub aus dem
+Stecker pusten oder einen anderen Anschluss nehmen.
+
 ## Funktempo
 
 Hin und zurück, gemessen mit der Original-Firmware (`tools/link-speed.py`):
@@ -125,7 +138,8 @@ Hin und zurück, gemessen mit der Original-Firmware (`tools/link-speed.py`):
 | Kabel | Median 3 ms | mindestens 300 Pakete/s |
 | Dongle | Median 32 ms, 95 % unter 120 ms | 50 Pakete/s; ab 100 Pakete/s gehen Antworten verloren |
 
-Die Bildrate für Animationen mit der eigenen Firmware ist noch nicht gemessen.
+Live-Bilder mit der eigenen Firmware über den Dongle (16-Farben-Format, alle 82 Tasten): bis
+30 Bilder pro Sekunde fehlte keine Antwort; höhere Raten sind nicht ausprobiert.
 
 ## Tests
 
