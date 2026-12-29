@@ -10,7 +10,8 @@ Die Herkunft der übernommenen Teile steht in [firmware/NOTICE.md](firmware/NOTI
 
 ## Farbeditor
 
-`editor/index.html` in Chrome oder Chromium öffnen (Firefox kann kein WebHID), Schalter auf 2.4G
+`editor/index.html` direkt in Chrome oder einem anderen Chromium-Browser öffnen (nicht in einer
+Dateivorschau, und Firefox kann kein WebHID), Schalter auf 2.4G
 mit eingestecktem Dongle oder auf USB mit Kabel, dann „Verbinden“.
 
 - Profil 1, 2 oder 3 anklicken: Die Tastatur zeigt es und der Editor lädt seine Farben.

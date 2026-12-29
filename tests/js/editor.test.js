@@ -43,7 +43,7 @@ function fakeDevice(silent = () => false) {
     };
 }
 
-async function page(device) {
+async function page(device, requestDevice = async () => [device]) {
     const elements = {};
     const element = (id) => (elements[id] ??= new Element(id));
     const profiles = [0, 1, 2].map((n) => Object.assign(new Element(), { dataset: { profile: String(n) } }));
@@ -54,7 +54,7 @@ async function page(device) {
             querySelectorAll: () => profiles,
             createElement: () => new Element(),
         },
-        navigator: { hid: { getDevices: async () => [], requestDevice: async () => [device], addEventListener() {} } },
+        navigator: { hid: { getDevices: async () => [], requestDevice, addEventListener() {} } },
     });
     element("keyboard").append = (button) => { if (button.id) elements[button.id] = button; };
     context.window = context;
@@ -84,4 +84,11 @@ test("without the colours nothing can be painted", async () => {
     const { element } = await page(fakeDevice((packet) => packet[0] === 8 && packet[2] === 0x41));
     assert.match(element("status").textContent, /antwortet nicht/);
     for (const id of ["paint-all", "save", "revert", "led-22"]) assert.strictEqual(element(id).disabled, true, id);
+});
+
+test("in a preview that may not use USB the page says what to do", async () => {
+    const device = fakeDevice();
+    const refusal = Object.assign(new Error("Access to the WebHID API is denied"), { name: "SecurityError" });
+    const { element } = await page(device, async () => { throw refusal; });
+    assert.match(element("status").textContent, /direkt in Chrome/);
 });

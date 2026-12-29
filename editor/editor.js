@@ -64,7 +64,10 @@ async function run(action) {
         await action();
         if (keyboard) connected();
     } catch (error) {
-        say(error.message, true);
+        // a sandboxed preview (an editor's or a chat's file viewer) is refused USB altogether
+        say(error.name === "SecurityError"
+            ? "Diese Ansicht darf nicht an USB-Geräte. Öffne editor/index.html direkt in Chrome, nicht in einer Vorschau."
+            : error.message, true);
     } finally {
         busy = false;
         render();
