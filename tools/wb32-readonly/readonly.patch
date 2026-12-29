@@ -1,0 +1,31 @@
+diff --git a/src_common/dfufwdevice.c b/src_common/dfufwdevice.c
+index 3919ace..2ff0d62 100644
+--- a/src_common/dfufwdevice.c
++++ b/src_common/dfufwdevice.c
+@@ -103,6 +103,8 @@ static void fn_erase(dfu_dev_t *pdfu,
+                      uint32_t page_addr,
+                      uint32_t num_pages)
+ {
++  errx(EX_SOFTWARE, "READ-ONLY BUILD: fn_erase blocked, nothing was changed on the chip");
++
+   int rsp;
+   uint8_t command[12];
+   uint8_t read_data_buffer[READ_DATA_SIZE] = {0};
+@@ -136,6 +138,8 @@ static void fn_erase(dfu_dev_t *pdfu,
+ extern uint8_t toolbox_mode;
+ void fn_unread_protection(dfu_dev_t *pdfu)
+ {
++  errx(EX_SOFTWARE, "READ-ONLY BUILD: fn_unread_protection blocked, nothing was changed on the chip");
++
+   char ch = 0;
+   int timeout = UNREAD_PROT_TIMEOUT;
+   uint8_t page_buf[FLASH_PAGE_SIZE] = {0};
+@@ -254,6 +258,8 @@ void fn_program_page(dfu_dev_t *pdfu,
+                      uint32_t offset,
+                      uint32_t count)
+ {
++  errx(EX_SOFTWARE, "READ-ONLY BUILD: fn_program_page blocked, nothing was changed on the chip");
++
+   int rsp;
+   uint8_t *command = dfufw_malloc(count + 12);
+   uint8_t read_data_buffer[READ_DATA_SIZE] = {0};

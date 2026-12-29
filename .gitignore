@@ -1,0 +1,8 @@
+backup/
+build/
+tools/wvkbd/
+tools/wb32-readonly/wb32-readonly
+tools/wb32-flash/wb32-flash
+.remember/
+.superpowers/
+__pycache__/
