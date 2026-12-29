@@ -1,6 +1,6 @@
 # Open firmware for the Royal Kludge R75 Pro ISO (tri-mode)
 
-[Deutsche Anleitung](README.de.md)
+[Deutsche Anleitung](README.de.md) · [Windows](docs/windows.md)
 
 The R75 Pro ships with a closed build of QMK/VIA. This replaces it with firmware based on upstream
 QMK and adds:
@@ -25,7 +25,7 @@ It is **not** for the ANSI version or other Royal Kludge models.
 
 ## Requirements
 
-Linux on x86_64. `git`, `curl`, `python3` with `venv`, `gcc`, `make`, `cmake`, `ninja`, and the
+Linux on x86_64 (on Windows: [docs/windows.md](docs/windows.md)). `git`, `curl`, `python3` with `venv`, `gcc`, `make`, `cmake`, `ninja`, and the
 libusb 1.0 library. `tools/build-wb32.sh` fetches the libusb headers with `apt-get download`, so it
 expects a Debian-based system. The editor needs a Chromium-based browser (WebHID). No root is needed
 apart from installing the udev rules once.

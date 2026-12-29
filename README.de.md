@@ -1,6 +1,6 @@
 # Eigene Firmware für die Royal Kludge R75 Pro ISO (Tri-Mode)
 
-[English guide](README.md)
+[English guide](README.md) · [Windows](docs/windows.de.md)
 
 Die R75 Pro wird mit einer geschlossenen Fassung von QMK/VIA ausgeliefert. Diese Firmware auf Basis
 des offenen QMK ersetzt sie und bringt:
@@ -25,7 +25,7 @@ Getestet an genau **einer** Tastatur. Vor dem Flashen muss alles davon stimmen:
 
 ## Voraussetzungen
 
-Linux auf x86_64. `git`, `curl`, `python3` mit `venv`, `gcc`, `make`, `cmake`, `ninja` und die
+Linux auf x86_64 (unter Windows: [docs/windows.de.md](docs/windows.de.md)). `git`, `curl`, `python3` mit `venv`, `gcc`, `make`, `cmake`, `ninja` und die
 Bibliothek libusb 1.0. `tools/build-wb32.sh` holt die libusb-Header mit `apt-get download`, erwartet
 also ein Debian-basiertes System. Der Editor braucht einen Chromium-Browser (WebHID). Root braucht
 man nur einmal für die udev-Regeln.
