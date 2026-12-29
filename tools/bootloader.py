@@ -5,14 +5,15 @@
   bootloader.py --present  exit 0 if the keyboard is connected by cable
 
 The 2.4G dongle has the same USB id as the keyboard and, once paired with the own firmware,
-the same product name. The cable is told apart by its name ("R75Pro" stock, "R75 Pro ISO" own
-firmware) and by having no serial number; the dongle reports one.
+the same product name ("R75Pro" is the stock name, "R75 Pro ISO" the own one). The two differ in
+their number of USB interfaces: the keyboard has 3, the dongle 5.
 """
 import glob
 import os
 import sys
 
 VID, PID, NAME = "342d", "e485", "R75"
+CABLE_INTERFACES = "3"
 
 
 def _read(path, mode="r"):
@@ -27,7 +28,7 @@ def _is_cable(usb_dir):
     return (_read(f"{usb_dir}/idVendor").strip() == VID
             and _read(f"{usb_dir}/idProduct").strip() == PID
             and NAME in _read(f"{usb_dir}/product")
-            and not _read(f"{usb_dir}/serial").strip())
+            and _read(f"{usb_dir}/bNumInterfaces").strip() == CABLE_INTERFACES)
 
 
 def cable_product(sysfs="/sys"):
@@ -59,7 +60,7 @@ def main():
         sys.exit("usage: bootloader.py [--present]")
     path = raw_hid_node()
     if path is None:
-        sys.exit("No keyboard on the cable. Plug it in and put the switch on USB.")
+        sys.exit("No keyboard on the cable. Put the switch on USB and plug the cable in (again).")
     fd = os.open(path, os.O_RDWR)
     try:
         os.write(fd, b"\x00\x0b" + bytes(31))
