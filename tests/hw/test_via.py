@@ -25,7 +25,7 @@ class ViaTest(unittest.TestCase):
         return int.from_bytes(self.send(0x04, layer, row, col)[4:6], "big")
 
     def test_protocol_and_layers(self):
-        self.assertEqual(int.from_bytes(self.send(0x01)[1:3], "big"), 0x000C)
+        self.assertEqual(int.from_bytes(self.send(0x01)[1:3], "big"), 0x000D)  # QMK 0.34.8; stock reports 12
         self.assertEqual(self.send(0x11)[1], 5)
 
     def test_the_users_keys(self):
