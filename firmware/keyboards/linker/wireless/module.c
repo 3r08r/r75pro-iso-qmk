@@ -42,6 +42,10 @@
 #    define MD_BT5_NAME PRODUCT " BT5"
 #endif
 
+#ifndef MD_DONGLE_NAMES_UTF16
+#    define MD_DONGLE_NAMES_UTF16 0
+#endif
+
 #ifndef MD_DONGLE_MANUFACTURER
 #    define MD_DONGLE_MANUFACTURER MANUFACTURER
 #endif
@@ -493,7 +497,7 @@ void md_devs_change(uint8_t devs, bool reset) {
             if (reset) {
                 // Modules before v48 take ASCII names; UTF-16 there shows up as "H"/"R"
                 // on the host (truncated at the first NUL). Version 0 = not reported yet.
-                if (md_get_version() < 48) {
+                if (!MD_DONGLE_NAMES_UTF16 && md_get_version() < 48) {
                     md_send_manufacturer(MD_DONGLE_MANUFACTURER, strlen(MD_DONGLE_MANUFACTURER));
                     md_send_product(MD_DONGLE_PRODUCT, strlen(MD_DONGLE_PRODUCT));
                 } else { // Add Unicode character support starting from v48.

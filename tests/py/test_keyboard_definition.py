@@ -57,12 +57,18 @@ class DefinitionTest(unittest.TestCase):
     def test_custom_keycodes(self):
         self.assertEqual([k["key"] for k in self.board["keycodes"]], KEYCODES)
 
-    def test_usb_identity_tells_cable_from_dongle(self):
+    def test_dongle_carries_the_keyboards_name(self):
         self.assertEqual((self.board["usb"]["vid"], self.board["usb"]["pid"]), ("0x342D", "0xE485"))
         self.assertIn("R75", self.board["keyboard_name"])
         with open(os.path.join(KEYBOARD, "config.h"), encoding="utf-8") as f:
-            dongle = re.search(r'#define MD_DONGLE_PRODUCT\s+"(.*)"', f.read()).group(1)
-        self.assertNotIn("R75", dongle)
+            config = f.read()
+        dongle = re.search(r'#define MD_DONGLE_PRODUCT\s+"(.*)"', config).group(1)
+        self.assertEqual(dongle, self.board["keyboard_name"])
+        # the dongle reads UTF-16; a packet to the module holds 36 bytes, 3 of them framing,
+        # and a longer name is dropped without a word
+        self.assertRegex(config, r"#define MD_DONGLE_NAMES_UTF16 1\b")
+        for name in (dongle, self.board["manufacturer"]):
+            self.assertLessEqual(len((name + "\0").encode("utf-16-le")) + 3, 36)
 
     def test_via_definition_matches(self):
         via = load(VIA)

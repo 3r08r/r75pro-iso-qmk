@@ -4,8 +4,9 @@
   bootloader.py            send the jump
   bootloader.py --present  exit 0 if the keyboard is connected by cable
 
-The 2.4G dongle has the same USB id as the keyboard, so the cable is told apart by its
-product name ("R75Pro" stock, "R75 Pro ISO" own firmware).
+The 2.4G dongle has the same USB id as the keyboard and, once paired with the own firmware,
+the same product name. The cable is told apart by its name ("R75Pro" stock, "R75 Pro ISO" own
+firmware) and by having no serial number; the dongle reports one.
 """
 import glob
 import os
@@ -25,7 +26,8 @@ def _read(path, mode="r"):
 def _is_cable(usb_dir):
     return (_read(f"{usb_dir}/idVendor").strip() == VID
             and _read(f"{usb_dir}/idProduct").strip() == PID
-            and NAME in _read(f"{usb_dir}/product"))
+            and NAME in _read(f"{usb_dir}/product")
+            and not _read(f"{usb_dir}/serial").strip())
 
 
 def cable_product(sysfs="/sys"):

@@ -18,8 +18,10 @@
 #define MD_BT1_NAME "R75Pro"
 #define MD_BT2_NAME "R75Pro"
 #define MD_BT3_NAME "R75Pro"
-// must not contain "R75": the host tools tell the cable from the dongle by that
-#define MD_DONGLE_PRODUCT "RK2.4G Dongle"
+// written into the dongle when pairing (hold Fn+P). The dongle reads UTF-16, but the module's
+// version does not say so: the stock firmware sent ASCII, which shows as Chinese characters.
+#define MD_DONGLE_PRODUCT "R75 Pro ISO"
+#define MD_DONGLE_NAMES_UTF16 1
 
 /* connection indicators: LED index and colour */
 #define HS_RGB_BLINK_INDEX_BT1 49
@@ -83,10 +85,6 @@
 #define SPI_MISO_PIN B4
 #define EXTERNAL_FLASH_SPI_SLAVE_SELECT_PIN C12
 #define WEAR_LEVELING_LOGICAL_SIZE (WEAR_LEVELING_BACKING_SIZE / 2)
-
-/* radio module: wait this long for its acknowledgement before sending a packet again. With the
- * stock 10 ms about 3 in 1000 replies arrived twice over the dongle, which throws VIA off. */
-#define MD_SNED_PKT_TIMEOUT 30
 
 /* RGB matrix */
 #define WS2812_BYTE_ORDER WS2812_BYTE_ORDER_GRB
