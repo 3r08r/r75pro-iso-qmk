@@ -26,7 +26,7 @@ It is **not** for the ANSI version or other Royal Kludge models.
 ## Requirements
 
 Linux on x86_64 (on Windows: [docs/windows.md](docs/windows.md)). `git`, `curl`, `python3` with `venv`, `gcc`, `make`, `cmake`, `ninja`, and the
-libusb 1.0 library. `tools/build-wb32.sh` fetches the libusb headers with `apt-get download`, so it
+libusb 1.0 library and `lsusb` (usbutils). `tools/build-wb32.sh` fetches the libusb headers with `apt-get download`, so it
 expects a Debian-based system. The editor needs a Chromium-based browser (WebHID). No root is needed
 apart from installing the udev rules once.
 
@@ -43,15 +43,15 @@ apart from installing the udev rules once.
 
 The original firmware is not in this repository. Your own copy is the only way back.
 
-Switch to USB (middle position), plug in the cable, then:
+Switch to USB (middle position), unplug the dongle, plug in the cable, then:
 
     mkdir -p backup
-    tools/via-backup.py backup/via-settings-stock.json    # your key assignment
-    python3 tools/bootloader.py                           # keyboard enters the bootloader
-    tools/wb32-readonly/wb32-readonly -U backup/stock-firmware-e485.bin -Z 262144 -s 0x08000000 </dev/null
-    tools/wb32-readonly/wb32-readonly -U backup/second-read.bin -Z 262144 -s 0x08000000 </dev/null
-    cmp backup/stock-firmware-e485.bin backup/second-read.bin    # no output: both reads agree
-    tools/wb32-readonly/wb32-readonly -R                  # back to normal
+    tools/via-backup.py backup/via-settings-stock.json    # your key assignment and macros
+    tools/backup-firmware.sh                              # the firmware itself
+
+The second command reads the firmware twice, compares the two and saves
+`backup/stock-firmware-e485.bin` with its checksum. It only runs while the keyboard still has the
+original firmware, and it never overwrites a backup. Copy the folder somewhere safe.
 
 > **Never run the unpatched `wb32-dfu-updater_cli`.** It removes the read protection on its own,
 > which erases the chip. If reading fails because the chip is protected, stop here.
@@ -63,8 +63,9 @@ Switch to USB (middle position), plug in the cable, then:
     tools/build.sh                          # → build/out/r75pro_iso.bin
     tools/flash.sh build/out/r75pro_iso.bin
 
-Flashing works over the cable only. `flash.sh` refuses files that cannot be a firmware image for
-this chip and never touches the read protection.
+Flashing works over the cable only. `flash.sh` refuses files that cannot be a complete firmware
+image for this chip (a short one needs the `.sha256` file `build.sh` writes beside it), refuses to
+replace the original firmware while there is no backup of it, and never touches the read protection.
 
 The built-in key assignment reproduces the author's settings, including **Fn+V = Shift+Insert**. To
 use your own instead, generate it from your backup before building:
@@ -73,8 +74,8 @@ use your own instead, generate it from your backup before building:
 
 It stops with an error if your settings contain a keycode it does not know.
 
-A build made on a different day can reset key changes you made in VIA. Save them first with
-`tools/via-backup.py <new file>.json` and write them back with `tools/via-restore.py <file>.json`.
+A build made on a different day can reset key changes and macros you made in VIA. Save them first
+with `tools/via-backup.py <new file>.json` and write them back with `tools/via-restore.py <file>.json`.
 Colour profiles live in the external flash and stay.
 
 ## Colour editor
@@ -174,7 +175,7 @@ every command.
     tools/via-restore.py backup/via-settings-stock.json
 
 The original firmware resets itself to factory settings on first start; the second line brings your
-key assignment back. The dongle keeps the name `R75 Pro ISO` until it is paired again.
+key assignment and macros back. The dongle keeps the name `R75 Pro ISO` until it is paired again.
 
 ## If the keyboard does not respond at all
 

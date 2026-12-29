@@ -26,7 +26,7 @@ Getestet an genau **einer** Tastatur. Vor dem Flashen muss alles davon stimmen:
 ## Voraussetzungen
 
 Linux auf x86_64 (unter Windows: [docs/windows.de.md](docs/windows.de.md)). `git`, `curl`, `python3` mit `venv`, `gcc`, `make`, `cmake`, `ninja` und die
-Bibliothek libusb 1.0. `tools/build-wb32.sh` holt die libusb-Header mit `apt-get download`, erwartet
+Bibliothek libusb 1.0 und `lsusb` (usbutils). `tools/build-wb32.sh` holt die libusb-Header mit `apt-get download`, erwartet
 also ein Debian-basiertes System. Der Editor braucht einen Chromium-Browser (WebHID). Root braucht
 man nur einmal für die udev-Regeln.
 
@@ -43,15 +43,15 @@ man nur einmal für die udev-Regeln.
 
 Die Original-Firmware liegt nicht in diesem Repository. Deine eigene Kopie ist der einzige Rückweg.
 
-Schalter auf USB (Mitte), Kabel einstecken, dann:
+Schalter auf USB (Mitte), Dongle abziehen, Kabel einstecken, dann:
 
     mkdir -p backup
-    tools/via-backup.py backup/via-settings-stock.json    # deine Tastenbelegung
-    python3 tools/bootloader.py                           # Tastatur geht in den Bootloader
-    tools/wb32-readonly/wb32-readonly -U backup/stock-firmware-e485.bin -Z 262144 -s 0x08000000 </dev/null
-    tools/wb32-readonly/wb32-readonly -U backup/second-read.bin -Z 262144 -s 0x08000000 </dev/null
-    cmp backup/stock-firmware-e485.bin backup/second-read.bin    # keine Ausgabe: beide gleich
-    tools/wb32-readonly/wb32-readonly -R                  # zurück in den Normalbetrieb
+    tools/via-backup.py backup/via-settings-stock.json    # deine Tastenbelegung und Makros
+    tools/backup-firmware.sh                              # die Firmware selbst
+
+Der zweite Befehl liest die Firmware zweimal, vergleicht und speichert
+`backup/stock-firmware-e485.bin` mit Prüfsumme. Er läuft nur, solange die Tastatur noch die
+Original-Firmware hat, und überschreibt nie eine Sicherung. Kopiere den Ordner an einen sicheren Ort.
 
 > **Das ungepatchte `wb32-dfu-updater_cli` nie ausführen.** Es hebt den Leseschutz von selbst auf und
 > löscht dabei den Chip. Scheitert das Lesen am Leseschutz: hier aufhören.
@@ -63,8 +63,9 @@ Schalter auf USB (Mitte), Kabel einstecken, dann:
     tools/build.sh                          # → build/out/r75pro_iso.bin
     tools/flash.sh build/out/r75pro_iso.bin
 
-Geflasht wird nur per Kabel. `flash.sh` lehnt Dateien ab, die kein Firmware-Abbild für diesen Chip
-sein können, und fasst den Leseschutz nie an.
+Geflasht wird nur per Kabel. `flash.sh` lehnt Dateien ab, die kein vollständiges Firmware-Abbild
+für diesen Chip sein können (ein kurzes braucht die `.sha256`-Datei, die `build.sh` daneben
+schreibt), ersetzt die Original-Firmware nicht ohne Sicherung und fasst den Leseschutz nie an.
 
 Die eingebaute Belegung entspricht der des Autors, inklusive **Fn+V = Umschalt+Einfg**. Willst du
 deine eigene, erzeuge sie vor dem Bauen aus deiner Sicherung:
@@ -73,7 +74,7 @@ deine eigene, erzeuge sie vor dem Bauen aus deiner Sicherung:
 
 Enthält sie einen unbekannten Tastencode, bricht es mit einer Meldung ab.
 
-Ein Build von einem anderen Tag kann in VIA geänderte Tasten zurücksetzen. Vorher sichern mit
+Ein Build von einem anderen Tag kann in VIA geänderte Tasten und Makros zurücksetzen. Vorher sichern mit
 `tools/via-backup.py <neue Datei>.json`, danach `tools/via-restore.py <Datei>.json`. Die Farbprofile
 liegen im externen Speicher und bleiben.
 
@@ -169,7 +170,7 @@ wiederholen deshalb jeden Befehl.
     tools/via-restore.py backup/via-settings-stock.json
 
 Das Original stellt sich beim ersten Start selbst auf Werkseinstellung; die zweite Zeile holt deine
-Belegung zurück. Der Dongle behält den Namen `R75 Pro ISO`, bis er neu gekoppelt wird.
+Belegung und Makros zurück. Der Dongle behält den Namen `R75 Pro ISO`, bis er neu gekoppelt wird.
 
 ## Wenn gar nichts mehr reagiert
 

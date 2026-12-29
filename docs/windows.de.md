@@ -69,19 +69,16 @@ Die Programme, die mit der Tastatur sprechen, brauchen hier `sudo`.
 
     mkdir -p backup
     sudo python3 tools/via-backup.py backup/via-settings-stock.json
-    sudo python3 tools/bootloader.py          # Tastatur startet als 342d:dfa0 neu
+    sudo tools/backup-firmware.sh
 
-Der Bootloader ist für usbipd ein neues Gerät. Einmal freigeben, in der Administrator-PowerShell:
+Der zweite Befehl startet die Tastatur als `342d:dfa0` neu, für usbipd ein neues Gerät. Während er
+wartet (90 Sekunden), einmal in der Administrator-PowerShell freigeben:
 
     usbipd list                      # 342d:dfa0, meist auf derselben BUSID
     usbipd bind --busid 1-2
 
-Dann in Ubuntu:
-
-    sudo tools/wb32-readonly/wb32-readonly -U backup/stock-firmware-e485.bin -Z 262144 -s 0x08000000 </dev/null
-    sudo tools/wb32-readonly/wb32-readonly -U backup/second-read.bin -Z 262144 -s 0x08000000 </dev/null
-    cmp backup/stock-firmware-e485.bin backup/second-read.bin    # keine Ausgabe: beide gleich
-    sudo tools/wb32-readonly/wb32-readonly -R
+Danach liest er die Firmware zweimal, vergleicht und speichert `backup/stock-firmware-e485.bin`.
+Hat er vorher aufgegeben: Kabel ab, wieder dran und noch einmal starten.
 
 Den Ordner `backup` zusätzlich außerhalb von WSL sicher aufbewahren.
 

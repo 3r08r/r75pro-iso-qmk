@@ -67,19 +67,16 @@ The programs that talk to the keyboard need `sudo` here.
 
     mkdir -p backup
     sudo python3 tools/via-backup.py backup/via-settings-stock.json
-    sudo python3 tools/bootloader.py          # keyboard restarts as 342d:dfa0
+    sudo tools/backup-firmware.sh
 
-The bootloader is a new device for usbipd. Share it once, in the administrator PowerShell:
+The second command restarts the keyboard as `342d:dfa0`, which is a new device for usbipd. While
+it waits (90 seconds), share it once, in the administrator PowerShell:
 
     usbipd list                      # 342d:dfa0, usually on the same BUSID
     usbipd bind --busid 1-2
 
-Then in Ubuntu:
-
-    sudo tools/wb32-readonly/wb32-readonly -U backup/stock-firmware-e485.bin -Z 262144 -s 0x08000000 </dev/null
-    sudo tools/wb32-readonly/wb32-readonly -U backup/second-read.bin -Z 262144 -s 0x08000000 </dev/null
-    cmp backup/stock-firmware-e485.bin backup/second-read.bin    # no output: both reads agree
-    sudo tools/wb32-readonly/wb32-readonly -R
+It then reads the firmware twice, compares and saves `backup/stock-firmware-e485.bin`. If it gave
+up before you were done: unplug the cable, plug it in again and run it again.
 
 Copy the `backup` folder somewhere safe outside WSL, too.
 
