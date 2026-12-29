@@ -22,6 +22,7 @@ let profile = 0;
 let colors = [];      // 82 × [r, g, b] of the shown profile
 let selected = new Set();
 let unsaved = false;
+const painted = new Map(); // profile -> the colours it should hold until they are saved
 let busy = false;
 
 function say(text, isError = false) {
@@ -110,11 +111,36 @@ function paint(leds) {
     const hex = element("color").value;
     const rgb = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
     return run(async () => {
-        for (const led of leds) colors[led] = rgb;
+        const next = colors.slice();
+        for (const led of leds) next[led] = rgb;
         unsaved = true;
-        render();
-        await keyboard.profileWrite(profile, colors, leds);
+        try {
+            await keyboard.profileWrite(profile, next, leds);
+            colors = next;
+        } catch (error) {
+            // part of it may have arrived: show what the keyboard has, if it still answers
+            colors = await keyboard.profileRead(profile).catch(() => colors);
+            throw error;
+        } finally {
+            painted.set(profile, colors);
+        }
     });
+}
+
+// Switched off in between, the keyboard loses what was not saved: saving then would report
+// colours as saved that are gone.
+async function save() {
+    for (const [number, expected] of painted) {
+        const actual = await keyboard.profileRead(number);
+        if (JSON.stringify(actual) === JSON.stringify(expected)) continue;
+        painted.clear();
+        colors = await keyboard.profileRead(profile);
+        throw new Error("Nichts gespeichert: die Tastatur hat andere Farben als gemalt (war sie aus?). " +
+            "Die Seite zeigt jetzt ihren Stand.");
+    }
+    await keyboard.save();
+    painted.clear();
+    unsaved = false;
 }
 
 function build() {
@@ -155,13 +181,11 @@ for (const button of profileButtons) {
 }
 element("paint").addEventListener("click", () => paint([...selected]));
 element("paint-all").addEventListener("click", () => paint(ALL));
-element("save").addEventListener("click", () => run(async () => {
-    await keyboard.save();
-    unsaved = false;
-}));
+element("save").addEventListener("click", () => run(save));
 element("revert").addEventListener("click", () => run(async () => {
     await keyboard.revert();
     colors = await keyboard.profileRead(profile);
+    painted.clear();
     unsaved = false;
 }));
 

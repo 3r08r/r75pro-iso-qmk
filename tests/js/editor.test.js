@@ -27,12 +27,13 @@ function fakeDevice(silent = () => false) {
     const store = [0, 1, 2].map((p) => Array.from({ length: 82 }, () => [p, 0, 0]));
     let listener = () => {};
     return {
-        store, opened: true, productName: "R75 Pro ISO", vendorId: 0x342d, productId: 0xe485,
+        store, saves: 0, opened: true, productName: "R75 Pro ISO", vendorId: 0x342d, productId: 0xe485,
         collections: [{ usagePage: 0xff60 }],
         addEventListener: (type, fn) => (listener = fn),
         async sendReport(id, data) {
             const r = Uint8Array.from(data);
             if (silent(r)) return;
+            if (r[0] === 9) this.saves++;
             if (r[0] === 8 && r[2] === 0x40) r.set([1, 82, 3, 1, 0], 3);
             if (r[0] === 8 && r[2] === 0x41) for (let i = 0; i < r[5]; i++) r.set(store[r[3]][r[4] + i], 6 + 3 * i);
             if (r[0] === 7 && r[2] === 0x41) {
@@ -48,7 +49,8 @@ async function page(device, requestDevice = async () => [device]) {
     const element = (id) => (elements[id] ??= new Element(id));
     const profiles = [0, 1, 2].map((n) => Object.assign(new Element(), { dataset: { profile: String(n) } }));
     const context = vm.createContext({
-        module: undefined, setTimeout: (fn) => setImmediate(fn), clearTimeout: () => {},
+        // short timeouts, but long enough that a reply (setImmediate) always comes first
+        module: undefined, setTimeout: (fn) => setTimeout(fn, 5), clearTimeout,
         document: {
             getElementById: (id) => element(id),
             querySelectorAll: () => profiles,
@@ -61,7 +63,7 @@ async function page(device, requestDevice = async () => [device]) {
     for (const file of ["layout.js", "protocol.js", "device.js", "editor.js"]) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, "../../editor", file), "utf8"), context, { filename: file });
     }
-    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
     element("connect").click();
     await settle();
     return { element, profiles, settle };
@@ -84,6 +86,42 @@ test("without the colours nothing can be painted", async () => {
     const { element } = await page(fakeDevice((packet) => packet[0] === 8 && packet[2] === 0x41));
     assert.match(element("status").textContent, /antwortet nicht/);
     for (const id of ["paint-all", "save", "revert", "led-22"]) assert.strictEqual(element(id).disabled, true, id);
+});
+
+test("colours that never arrived are not shown as painted", async () => {
+    let asleep = false;
+    const { element, settle } = await page(fakeDevice(() => asleep));
+    element("led-22").click();
+    asleep = true;
+    element("paint").click();
+    await settle();
+    assert.match(element("status").textContent, /antwortet nicht/);
+    assert.strictEqual(element("led-22").style.background, "rgb(1, 0, 0)");
+});
+
+test("painting that the keyboard lost is not reported as saved", async () => {
+    const device = fakeDevice();
+    const { element, settle } = await page(device);
+    element("led-22").click();
+    element("paint").click();
+    await settle();
+    device.store[1][22] = [1, 0, 0]; // switched off and on: what was not saved is gone
+    element("save").click();
+    await settle();
+    assert.match(element("status").textContent, /Nichts gespeichert/);
+    assert.strictEqual(element("led-22").style.background, "rgb(1, 0, 0)");
+    assert.strictEqual(device.saves, 0);
+});
+
+test("painting that arrived is saved", async () => {
+    const device = fakeDevice();
+    const { element, settle } = await page(device);
+    element("paint-all").click();
+    await settle();
+    element("save").click();
+    await settle();
+    assert.strictEqual(device.saves, 1);
+    assert.strictEqual(element("status").textContent, "Verbunden mit R75 Pro ISO.");
 });
 
 test("in a preview that may not use USB the page says what to do", async () => {
