@@ -52,6 +52,12 @@ class BootloaderTest(unittest.TestCase):
         add_device(self.sysfs, "1-2", "R75 Pro ISO", [RAW_HID], 0)
         self.assertEqual(bootloader.raw_hid_node(self.sysfs), "/dev/hidraw0")
 
+    def test_names_the_cable_firmware(self):
+        self.assertIsNone(bootloader.cable_product(self.sysfs))
+        add_device(self.sysfs, "5-1", DONGLE, [RAW_HID], 0)
+        add_device(self.sysfs, "1-2", "R75 Pro ISO", [RAW_HID], 1)
+        self.assertEqual(bootloader.cable_product(self.sysfs), "R75 Pro ISO")
+
     def test_other_vendor_is_ignored(self):
         add_device(self.sysfs, "1-2", "R75Pro", [RAW_HID], 0, vid="1234")
         self.assertFalse(bootloader.cable_present(self.sysfs))

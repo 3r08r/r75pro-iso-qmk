@@ -7,6 +7,9 @@ import select
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bootloader  # noqa: E402
+
 VID_PID = "0000342D:0000E485"
 ROWS, COLS = 6, 15
 
@@ -66,6 +69,8 @@ def main():
 
     result = {
         "taken_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        # custom keycodes differ between stock and own firmware, via-restore.py checks this
+        "product": bootloader.cable_product() if path == bootloader.raw_hid_node() else "unknown",
         "via_protocol": int.from_bytes(version[1:3], "big"),
         "layers": layers,
         "keymap": keymap,

@@ -28,8 +28,16 @@ def _is_cable(usb_dir):
             and NAME in _read(f"{usb_dir}/product"))
 
 
+def cable_product(sysfs="/sys"):
+    """Product name of the keyboard on the cable, or None."""
+    for d in glob.glob(f"{sysfs}/bus/usb/devices/*"):
+        if _is_cable(d):
+            return _read(f"{d}/product").strip()
+    return None
+
+
 def cable_present(sysfs="/sys"):
-    return any(_is_cable(d) for d in glob.glob(f"{sysfs}/bus/usb/devices/*"))
+    return cable_product(sysfs) is not None
 
 
 def raw_hid_node(sysfs="/sys"):
