@@ -80,7 +80,7 @@ class Keyboard:
     def __init__(self, transport=None, timeout=0.3, retries=3):
         self.link = transport if transport is not None else _find()
         self.timeout, self.retries = timeout, retries
-        self._palette, self._palette_sent = None, 0.0
+        self._palette, self._palette_sent = [], 0.0
 
     def _request(self, packet, echoed=protocol.SIZE):
         """Send until the reply to this very command arrives; its first `echoed` bytes are ours."""
@@ -117,12 +117,15 @@ class Keyboard:
 
         For animations: a lost packet is simply overtaken by the next frame."""
         used = list(dict.fromkeys(tuple(c) for c in colors if c is not None))
+        added = [color for color in used if color not in self._palette]
+        # colours keep their place, so a moving pattern does not resend the palette every frame
+        palette = self._palette + added if len(self._palette) + len(added) <= protocol.PALETTE_SIZE else used
         packets = []
         # the palette again after a second, in case the radio lost it
-        if used != self._palette or time.monotonic() - self._palette_sent > 1:
-            packets += protocol.palette(used)
-            self._palette, self._palette_sent = used, time.monotonic()
-        index = {color: i for i, color in enumerate(used)}
+        if added or time.monotonic() - self._palette_sent > 1:
+            packets += protocol.palette(palette)
+            self._palette, self._palette_sent = palette, time.monotonic()
+        index = {color: i for i, color in enumerate(palette)}
         packets += protocol.frame([protocol.RELEASE if c is None else index[tuple(c)] for c in colors])
         self.link.drain()
         for packet in packets:

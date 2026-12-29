@@ -77,6 +77,17 @@ class DeviceTest(unittest.TestCase):
         k.stream_frame([(255, 0, 0)] * 82)
         self.assertEqual(len(link.sent), 1 + 2 + 2)
 
+    def test_a_moving_pattern_keeps_the_palette(self):
+        link = FakeLink()
+        k = keyboard(link)
+        red, green = (255, 0, 0), (0, 255, 0)
+        k.stream_frame([red] * 82)
+        k.stream_frame([green, red] * 41)  # a new colour: the palette again, red stays where it was
+        self.assertEqual(link.sent[3], protocol.palette([red, green])[0])
+        self.assertEqual(link.sent[4:], protocol.frame([1, 0] * 41))
+        k.stream_frame([red, green] * 41)  # the same colours elsewhere: the frame alone
+        self.assertEqual(link.sent[6:], protocol.frame([0, 1] * 41))
+
     def test_more_than_15_colours_in_a_frame(self):
         with self.assertRaises(ValueError):
             keyboard(FakeLink()).stream_frame([(i, 0, 0) for i in range(16)] + [None] * 66)
