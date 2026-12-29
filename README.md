@@ -104,6 +104,10 @@ liegen im externen Speicher und bleiben. `via-backup.py` überschreibt keine vor
     tools/flash.sh backup/stock-firmware-e485.bin
     tools/via-restore.py backup/via-settings-preflash.json    # Belegung von vor dem Umbau
 
+Das Original stellt sich dabei selbst auf Werkseinstellung (Beleuchtung bleibt so, die Belegung
+kommt mit der zweiten Zeile zurück). Der Dongle behält den Namen „R75 Pro ISO“, bis er neu
+gekoppelt wird. Zurück zur eigenen Firmware: `tools/flash.sh build/out/r75pro_iso.bin`.
+
 Reagiert die Tastatur gar nicht mehr, führt der Knopf unter der Leertaste in den Bootloader:
 [docs/recovery.md](docs/recovery.md).
 
