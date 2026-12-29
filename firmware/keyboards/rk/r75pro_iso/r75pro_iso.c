@@ -5,6 +5,7 @@
 // Left out: on-keyboard colour recording, vendor test keys, the debounce toggle.
 
 #include QMK_KEYBOARD_H
+#include "snaptap.h"
 #include "stock_rgb.h"
 #include "wls/wls.h"
 #include "wireless.h"
@@ -163,6 +164,9 @@ static void ind_set_blink(ind_status_t status) {
     ind_indicators_hook(RGB_MATRIX_BLINK_INDEX_IND);
 }
 
+static const snaptap_io_t snaptap_io  = {register_code, unregister_code};
+static const uint8_t      snaptap_leds[] = {48, 52, 53, 54}; // W A S D
+
 static void set_pin_status(uint32_t pin, uint8_t status) {
     gpio_write_pin(pin, status);
 }
@@ -286,6 +290,7 @@ void keyboard_post_init_kb(void) {
     gpio_set_pin_output(LED_CHARING_PIN);
     gpio_write_pin_high(LED_CHARING_PIN);
 
+    snaptap_init(&snaptap_io);
     wireless_init();
     post_init_timer = timer_read32();
 
@@ -436,11 +441,21 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     }
     if (confinfo.devs != DEVS_USB && *md_getp_state() == MD_STATE_DISCONNECTED) {
         if (IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode)) {
+            // Snap Tap must see every release, or it keeps a key "held" and sends it again later
+            if (!record->event.pressed) snaptap_process(keycode, false);
             return false;
         }
     }
+    if (!snaptap_process(keycode, record->event.pressed)) {
+        return false;
+    }
 
     switch (keycode) {
+        case SNAP_TOG:
+            if (record->event.pressed) {
+                snaptap_set(!snaptap_enabled());
+            }
+            return false;
         case NK_TOGG:
             if (record->event.pressed) {
                 rgb_matrix_blink_set_color(RGB_MATRIX_BLINK_INDEX_ALL, WIITE_B, 0x00, 0x00);
@@ -589,6 +604,8 @@ static void rgb_matrix_wls_indicator_set(uint8_t index, RGB rgb, uint32_t interv
 
 void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {
     wls_indicator_reset = reset;
+    // switching to another connection turns Snap Tap off; blinking re-runs this with old == new
+    if (old_devs != new_devs) snaptap_reset();
 
     if (confinfo.devs != wireless_get_current_devs()) {
         confinfo.devs = wireless_get_current_devs();
@@ -698,6 +715,17 @@ void housekeeping_task_user(void) {
     }
 
     hs_rgb_blink_hook_user();
+
+    // without backlight Snap Tap shows on the Win LED, otherwise it could be on unnoticed
+    static bool win_led_taken = false;
+    if (snaptap_enabled() && !rgb_matrix_is_enabled()) {
+        set_pin_status(LED_WIN_PIN, LED_PIN_ON_STATE);
+        win_led_taken = true;
+    } else if (win_led_taken) {
+        bool win_locked = !keymap_is_mac_system() && keymap_config.no_gui;
+        set_pin_status(LED_WIN_PIN, win_locked ? LED_PIN_ON_STATE : !LED_PIN_ON_STATE);
+        win_led_taken = false;
+    }
 }
 
 bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
@@ -711,6 +739,13 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
     }
 
     hs_usb_charing_switch();
+
+    // before the stock indicators, so connection and battery keep priority
+    if (snaptap_enabled()) {
+        for (uint8_t i = 0; i < ARRAY_SIZE(snaptap_leds); i++) {
+            RGB_MATRIX_INDICATOR_SET_COLOR(snaptap_leds[i], RGB_MATRIX_MAXIMUM_BRIGHTNESS, 0, 0);
+        }
+    }
 
     if (!linker_ok) {
         rgb_matrix_wls_indicator();
@@ -738,6 +773,7 @@ void lpwr_wakeup_hook(void) {
     }
 
     battery_process_time = 0;
+    snaptap_reset();
 
     hs_mode_scan(false, confinfo.devs, confinfo.last_btdevs);
     gpio_write_pin_high(LED_POWER_EN_PIN);
