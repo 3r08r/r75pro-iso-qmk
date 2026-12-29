@@ -1,152 +1,226 @@
-# Eigene Firmware für die Royal Kludge R75 Pro (ISO, Tri-Mode)
+# Open firmware for the Royal Kludge R75 Pro ISO (tri-mode)
 
-Offenes QMK mit VIA für die R75 Pro mit deutschem ISO-Layout (`342d:e485`, Chip WB32FQ95), dazu:
+[Deutsche Anleitung](README.de.md)
 
-- jede LED einzeln färbbar, gespeichert in der Tastatur (drei Profile) oder live vom PC,
-- Snap Tap (A/D und W/S),
-- Fn-Taste und Einfg wie gewohnt.
+The R75 Pro ships with a closed build of QMK/VIA. This replaces it with firmware based on upstream
+QMK and adds:
 
-Die Herkunft der übernommenen Teile steht in [firmware/NOTICE.md](firmware/NOTICE.md) (GPL-2.0-or-later).
+- **per-key colours**, stored in the keyboard (three profiles) or set live from the PC,
+- **Snap Tap** (A/D and W/S),
+- a browser **colour editor** and the `r75` command line tool, both over cable **and 2.4G dongle**.
 
-## Farbeditor
+![Colour editor](docs/editor.png)
 
-`editor/index.html` direkt in Chrome oder einem anderen Chromium-Browser öffnen (nicht in einer
-Dateivorschau, und Firefox kann kein WebHID), Schalter auf 2.4G
-mit eingestecktem Dongle oder auf USB mit Kabel, dann „Verbinden“.
+Unofficial, not affiliated with Royal Kludge. Use at your own risk.
 
-- Profil 1, 2 oder 3 anklicken: Die Tastatur zeigt es und der Editor lädt seine Farben.
-- Klick wählt eine Taste, Umschalt+Klick mehrere. „Auswahl färben“ und „Alles färben“ wirken sofort.
-- „In Tastatur speichern“ behält den Stand auch nach dem Ausschalten.
-- „Verwerfen“ holt den gespeicherten Stand zurück.
-- Speichern und Verwerfen gelten für alle drei Profile zusammen.
+## Will it work on your keyboard?
 
-## `r75`: Farben live vom PC
+Tested on exactly **one** keyboard. All of these should match before you flash anything:
 
-    bin/r75 set esc red                        # Esc rot, bis `clear` oder Neustart
-    bin/r75 set f1-f4 '#00ff00' --for 10s      # nach 10 Sekunden wieder weg
+- R75 Pro with **ISO** layout (German QWERTZ) and three connection modes (USB, 2.4G, Bluetooth),
+- `lsusb` shows `342d:e485` over the cable, named `R75Pro` with the original firmware,
+- the chip is a WestberryTech **WB32FQ95**.
+
+It is **not** for the ANSI version or other Royal Kludge models.
+
+## Requirements
+
+Linux on x86_64. `git`, `curl`, `python3` with `venv`, `gcc`, `make`, `cmake`, `ninja`, and the
+libusb 1.0 library. `tools/build-wb32.sh` fetches the libusb headers with `apt-get download`, so it
+expects a Debian-based system. The editor needs a Chromium-based browser (WebHID). No root is needed
+apart from installing the udev rules once.
+
+## 1. Set up
+
+    git clone https://github.com/3r08r/r75pro-iso-qmk
+    cd r75pro-iso-qmk
+    sudo cp udev/60-r75pro.rules /etc/udev/rules.d/
+    sudo udevadm control --reload && sudo udevadm trigger    # then plug the keyboard in again
+    tools/setup.sh          # compiler and QMK 0.34.8 into build/
+    tools/build-wb32.sh     # the patched DFU tools
+
+## 2. Back up your original firmware (do not skip)
+
+The original firmware is not in this repository. Your own copy is the only way back.
+
+Switch to USB (middle position), plug in the cable, then:
+
+    mkdir -p backup
+    tools/via-backup.py backup/via-settings-stock.json    # your key assignment
+    python3 tools/bootloader.py                           # keyboard enters the bootloader
+    tools/wb32-readonly/wb32-readonly -U backup/stock-firmware-e485.bin -Z 262144 -s 0x08000000 </dev/null
+    tools/wb32-readonly/wb32-readonly -U backup/second-read.bin -Z 262144 -s 0x08000000 </dev/null
+    cmp backup/stock-firmware-e485.bin backup/second-read.bin    # no output: both reads agree
+    tools/wb32-readonly/wb32-readonly -R                  # back to normal
+
+> **Never run the unpatched `wb32-dfu-updater_cli`.** It removes the read protection on its own,
+> which erases the chip. If reading fails because the chip is protected, stop here.
+
+`backup/` is ignored by git. The vendor firmware is not yours to redistribute.
+
+## 3. Build and flash
+
+    tools/build.sh                          # → build/out/r75pro_iso.bin
+    tools/flash.sh build/out/r75pro_iso.bin
+
+Flashing works over the cable only. `flash.sh` refuses files that cannot be a firmware image for
+this chip and never touches the read protection.
+
+The built-in key assignment reproduces the author's settings, including **Fn+V = Shift+Insert**. To
+use your own instead, generate it from your backup before building:
+
+    tools/gen_keymap.py backup/via-settings-stock.json firmware/keyboards/rk/r75pro_iso/keymaps/default/keymap.c
+
+It stops with an error if your settings contain a keycode it does not know.
+
+A build made on a different day can reset key changes you made in VIA. Save them first with
+`tools/via-backup.py <new file>.json` and write them back with `tools/via-restore.py <file>.json`.
+Colour profiles live in the external flash and stay.
+
+## Colour editor
+
+Open `editor/index.html` directly in Chrome or another Chromium browser (not inside a file preview;
+Firefox has no WebHID), with the dongle plugged in (switch on 2.4G) or the cable (switch on USB),
+and click **Verbinden** (connect). The interface is in German:
+
+| Button | Meaning |
+|---|---|
+| Verbinden | connect |
+| Profil 1 / 2 / 3 | show this profile on the keyboard and load it |
+| Auswahl färben | paint the selected keys (click selects, Shift+click selects more) |
+| Alles färben | paint all keys |
+| In Tastatur speichern | store in the keyboard, survives power off |
+| Verwerfen | go back to the stored state |
+
+Painting shows on the keyboard at once. Saving and discarding apply to all three profiles.
+
+## `r75`: live colours from the PC
+
+    bin/r75 set esc red                        # until `clear` or a restart
+    bin/r75 set f1-f4 '#00ff00' --for 10s      # gone after 10 seconds
     bin/r75 set w,a,s,d orange
     bin/r75 set all off
-    bin/r75 clear                              # alle Live-Farben weg
-    bin/r75 clear esc
-    bin/r75 show 2                             # Profil 2 zeigen (1, 2, 3 oder off)
+    bin/r75 clear                              # all live colours, or: clear esc
+    bin/r75 show 2                             # profile 1, 2, 3 or off
     bin/r75 info
 
-Tasten heißen wie auf der deutschen Kappe in Kleinschreibung (`esc`, `f1`, `ue`, `hash`, `lshift`,
-`altgr`, `pageup`, …), die ganze Liste steht in `r75/layout.json`. Farben: `red green blue yellow
-cyan magenta orange purple white off` oder `'#rrggbb'`.
+Key names are the German key caps in lower case (`esc`, `f1`, `ue`, `hash`, `lshift`, `altgr`,
+`pageup`, …); the full list is in [r75/layout.json](r75/layout.json). Colours: `red green blue
+yellow cyan magenta orange purple white off` or `'#rrggbb'`. Messages are in German.
 
-Live-Farben liegen über dem Profil oder Effekt, werden nicht gespeichert und halten die Tastatur im
-Akkubetrieb nicht wach. Schläft sie, meldet `r75` das; eine Taste drücken und wiederholen.
+Live colours lie over the profile or effect, are not stored and do not keep the keyboard awake on
+battery. If it sleeps, `r75` says so; press a key and try again. For animations, `r75/device.py`
+has `Keyboard.stream_frame()`.
 
-## Tasten
+## Keys
 
-Neu:
+New:
 
-| Kombination | Wirkung |
+| Combination | Effect |
 |---|---|
-| Fn+1 / 2 / 3 | Farbprofil 1 / 2 / 3 |
-| Fn+`#` | nächster Lichteffekt (führt auch aus einem Profil zurück) |
-| Fn+G | Snap Tap an/aus |
+| Fn+1 / 2 / 3 | colour profile 1 / 2 / 3 |
+| Fn+`#` | next light effect (also leaves a profile) |
+| Fn+G | Snap Tap on/off |
 
-Wie gewohnt:
+As before:
 
-| Kombination | Wirkung |
+| Combination | Effect |
 |---|---|
-| Fn+`+` / Fn+Pos1 / Fn+Bild↓ / Fn+Bild↑ / Fn+Entf | Einfg / Druck / Ende / Pause / Rollen |
-| Fn+V | Umschalt+Einfg (Einfügen im Terminal) |
-| Fn+F1 … F12 | Medientasten |
-| Fn+↑ / ↓ | Helligkeit |
-| Fn+← / → | Effekt-Tempo |
-| Fn+`,` | nächste Farbe (nicht in einem Profil) |
-| Fn+Q / W / E | Bluetooth 1 / 2 / 3 (halten: koppeln) |
-| Fn+P | 2.4G (halten: Dongle koppeln) |
-| Fn+Enter | Akkustand |
-| Fn+S / Fn+A | Mac-Belegung / zurück zu Windows |
-| Fn+Win | Windows-Taste sperren |
-| Fn+B | N-Key-Rollover umschalten |
-| Fn+Leertaste halten | auf Werkseinstellung zurücksetzen |
+| Fn+`+` / Home / PgDn / PgUp / Del | Insert / Print Screen / End / Pause / Scroll Lock |
+| Fn+V | Shift+Insert (paste in a terminal) |
+| Fn+F1 … F12 | media keys |
+| Fn+↑ / ↓ | brightness |
+| Fn+← / → | effect speed |
+| Fn+`,` | next colour (not in a profile) |
+| Fn+Q / W / E | Bluetooth 1 / 2 / 3 (hold to pair) |
+| Fn+P | 2.4G (hold to pair the dongle) |
+| Fn+Enter | battery level |
+| Fn+S / Fn+A | Mac layout / back to Windows |
+| Fn+Win | lock the Windows key |
+| Fn+B | toggle N-key rollover |
+| hold Fn+Space | reset to defaults |
 
-Die Farbaufnahme des Herstellers (Fn+Rücktaste) gibt es nicht mehr, dafür ist der Editor da.
+The vendor's colour recording on Fn+Backspace is gone; the editor replaces it.
 
 ## Snap Tap
 
-Von A und D (ebenso W und S) zählt immer die zuletzt gedrückte Taste; wird sie losgelassen, gilt die
-andere wieder, falls sie noch gehalten ist. Nach dem Einschalten ist Snap Tap aus, eingeschaltet
-leuchtet WASD rot. **Manche Spiele und Anti-Cheat-Systeme werten das als Betrug und sperren dafür.**
+Of A and D (and of W and S) the key pressed last counts; when you release it, the other one counts
+again if it is still held. It is off after power on; while it is on, WASD lights red.
+**Some games and anti-cheat systems treat this as cheating and ban for it.**
 
-## Einmalig einrichten
+## Pairing the dongle
 
-    tools/setup.sh          # Compiler und QMK 0.34.8 nach build/
-    tools/build-wb32.sh     # gepatchte Flash-Tools
+Only needed if the keyboard no longer finds the dongle, or to give the dongle its new name
+`R75 Pro ISO` (the original firmware's name shows up garbled on Linux).
 
-Ohne Root greifen die Programme nur mit diesen udev-Regeln auf die Tastatur zu
-(`/etc/udev/rules.d/`, als Administrator anlegen):
+1. Cable out, switch on 2.4G.
+2. Hold Fn+P for about 3 seconds until P blinks fast.
+3. Only now plug in the dongle (if it is plugged in: out and in again), keyboard close to it.
 
-    # 99-via.rules
-    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="342d", ATTRS{idProduct}=="e485", MODE="0666"
-    # 60-wb32-dfu.rules
-    SUBSYSTEM=="usb", ATTR{idVendor}=="342d", ATTR{idProduct}=="dfa0", TAG+="uaccess"
-
-## Bauen und flashen
-
-Geflasht wird nur per Kabel (Schalter auf USB).
-
-    tools/build.sh                                       # → build/out/r75pro_iso.bin
-    tools/via-backup.py backup/via-settings-neu.json     # Belegung sichern
-    tools/flash.sh build/out/r75pro_iso.bin
-    tools/via-restore.py backup/via-settings-neu.json    # nur nötig, wenn die Belegung weg ist
-
-Ein Build von einem anderen Tag kann die in VIA geänderte Belegung zurücksetzen. Die Farbprofile
-liegen im externen Speicher und bleiben. `via-backup.py` überschreibt keine vorhandene Datei.
-
-## Zurück zum Original
-
-    tools/flash.sh backup/stock-firmware-e485.bin
-    tools/via-restore.py backup/via-settings-preflash.json    # Belegung von vor dem Umbau
-
-Das Original stellt sich dabei selbst auf Werkseinstellung (Beleuchtung bleibt so, die Belegung
-kommt mit der zweiten Zeile zurück). Der Dongle behält den Namen „R75 Pro ISO“, bis er neu
-gekoppelt wird. Zurück zur eigenen Firmware: `tools/flash.sh build/out/r75pro_iso.bin`.
-
-Reagiert die Tastatur gar nicht mehr, führt der Knopf unter der Leertaste in den Bootloader:
-[docs/recovery.md](docs/recovery.md).
-
-`backup/` enthält die Original-Firmware und gehört nicht ins Repository. Das ungepatchte
-`wb32-dfu-updater_cli` nie ausführen: Es löscht den Chip.
+If it fails, the keyboard goes to sleep after about 10 seconds. The old pairing is already erased,
+so try again. If the dongle does not show up on the PC at all, blow the dust out of the plug or use
+another port.
 
 ## VIA
 
-usevia.app funktioniert per Kabel mit `via/r75pro_iso.json` (unter „Design“ laden). Über den Dongle
-geht VIA nicht, wie schon mit der Original-Firmware: Antworten kommen über Funk verspätet oder
-doppelt, und usevia.app kommt damit nicht zurecht. Editor und `r75` wiederholen und prüfen deshalb
-jeden Befehl.
+usevia.app works over the cable: load [via/r75pro_iso.json](via/r75pro_iso.json) in the *Design*
+tab. Over the dongle VIA does not work, just like with the original firmware: replies arrive late or
+twice over the radio and usevia.app does not cope with that. The editor and `r75` check and repeat
+every command.
 
-## Dongle koppeln
+## Back to the original firmware
 
-Nur nötig, wenn die Tastatur den Dongle nicht mehr findet oder er einen neuen Namen bekommen soll.
+    tools/flash.sh backup/stock-firmware-e485.bin
+    tools/via-restore.py backup/via-settings-stock.json
 
-1. Kabel ab, Schalter auf 2.4G.
-2. Fn+P etwa 3 Sekunden halten, bis P schnell blinkt.
-3. Erst jetzt den Dongle einstecken (steckt er schon: kurz raus und wieder rein) und die Tastatur
-   nah daneben halten.
+The original firmware resets itself to factory settings on first start; the second line brings your
+key assignment back. The dongle keeps the name `R75 Pro ISO` until it is paired again.
 
-Klappt es nicht, schläft die Tastatur nach etwa 10 Sekunden ein. Die alte Kopplung ist dann schon
-gelöscht, also noch einmal versuchen. Meldet sich der Dongle am PC gar nicht an: Staub aus dem
-Stecker pusten oder einen anderen Anschluss nehmen.
+## If the keyboard does not respond at all
 
-## Funktempo
+The chip's bootloader is always reachable with a hardware button:
 
-Hin und zurück, gemessen mit der Original-Firmware (`tools/link-speed.py`):
+1. Unplug the cable, switch to USB (middle position).
+2. Hold the button (not with anything metal), plug in the cable, release after 2 seconds.
+3. `lsusb` shows `342d:dfa0`. Now run `tools/flash.sh` with your backup or a new build.
 
-| Weg | Dauer | Verlustfrei |
+The button sits **under the space bar, about 0.5 cm left of the space switch**, below the foam strip.
+Pull off the space bar cap and take the strip out.
+
+## Known limits
+
+- Bluetooth comes from the vendor's driver and has not been tested with this firmware.
+- Battery life compared to the original has not been measured.
+- Saving a setting in VIA also stores unsaved colour profile edits.
+- Editor and `r75` messages are German only.
+
+## Radio speed
+
+Round trip with the original firmware (`tools/link-speed.py`):
+
+| Link | Time | No loss up to |
 |---|---|---|
-| Kabel | Median 3 ms | mindestens 300 Pakete/s |
-| Dongle | Median 32 ms, 95 % unter 120 ms | 50 Pakete/s; ab 100 Pakete/s gehen Antworten verloren |
+| cable | median 3 ms | at least 300 packets/s |
+| dongle | median 32 ms, 95 % below 120 ms | 50 packets/s; replies get lost from 100 packets/s |
 
-Live-Bilder mit der eigenen Firmware über den Dongle (16-Farben-Format, alle 82 Tasten): bis
-30 Bilder pro Sekunde fehlte keine Antwort; höhere Raten sind nicht ausprobiert.
+Live frames with this firmware over the dongle (16-colour format, all 82 keys): no reply was missing
+up to 30 frames per second; higher rates have not been tried.
 
-## Tests
+## Development
 
-    tests/run.sh                              # ohne Tastatur
-    python3 -m unittest discover -s tests/hw  # mit Tastatur; verwirft ungespeicherte Profiländerungen
+| Folder | Content |
+|---|---|
+| `firmware/` | the keyboard definition and radio driver; `tools/build.sh` links them into QMK |
+| `editor/` | the web editor (plain scripts, no build step) |
+| `r75/`, `bin/` | the command line tool |
+| `tools/` | build, backup, flash |
+| `tests/` | `tests/run.sh` runs without a keyboard (needs Node for the editor tests) |
+| `docs/` | recovery notes, parity checklist, design and plan (German) |
+
+`python3 -m unittest discover -s tests/hw` tests against a connected keyboard; it discards unsaved
+profile edits.
+
+## Licence and credits
+
+GPL-2.0-or-later, see [LICENSE](LICENSE). Where the parts come from: [firmware/NOTICE.md](firmware/NOTICE.md).
+Thanks to the authors of the vendor's QMK fork and of the sibling port for the RK R65.

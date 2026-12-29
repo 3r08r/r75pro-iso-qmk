@@ -1,0 +1,5 @@
+# Royal Kludge R75 Pro. Copy to /etc/udev/rules.d/ so that the logged-in user may use it.
+# Raw HID over cable or dongle: editor, r75, VIA, via-backup.py
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="342d", ATTRS{idProduct}=="e485", TAG+="uaccess"
+# The chip's bootloader: reading and flashing
+SUBSYSTEM=="usb", ATTR{idVendor}=="342d", ATTR{idProduct}=="dfa0", TAG+="uaccess"

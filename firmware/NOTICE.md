@@ -1,10 +1,13 @@
-# Herkunft
+# Where the parts come from
 
-Alles hier steht unter der GPL-2.0-or-later, die Kopfzeilen der übernommenen Dateien bleiben.
+Everything in this repository is under GPL-2.0-or-later (see [LICENSE](../LICENSE)); the headers of
+files taken over from elsewhere are kept. Exception: the two patches in `tools/wb32-*/` change
+WestberryTech's DFU tool and follow its licence, Apache-2.0.
 
-| Teil | Quelle |
+| Part | Source |
 |---|---|
-| `keyboards/rk/r75pro_iso` | R75 Pro (US) des Herstellers, `hangshengkeji/qmk_firmware` (Commit 3164abd), Autoren sdk66 und yangzheng20003 |
-| Anpassungen an QMK 0.34.8 | nach dem Vorbild von `nnoally/rk-r65-trimode-qmk` |
-| `keyboards/linker/wireless` | aus `nnoally/rk-r65-trimode-qmk` (Funktreiber von Su, isuua); geändert: `module.c` kann den Dongle-Namen immer als UTF-16 schicken |
-| ISO-Daten (Matrix, LEDs, Belegung) | aus dem Backup und der VIA-Sicherung dieser Tastatur |
+| `keyboards/rk/r75pro_iso` | the vendor's R75 Pro (US) firmware, `hangshengkeji/qmk_firmware` (commit 3164abd), authors sdk66 and yangzheng20003 |
+| adaptations to QMK 0.34.8 | following `nnoally/rk-r65-trimode-qmk` |
+| `keyboards/linker/wireless` | from `nnoally/rk-r65-trimode-qmk` (radio driver by Su, isuua); changed: `module.c` can always send the dongle name as UTF-16 |
+| ISO data (matrix, LEDs, key assignment) | from a dump and the VIA settings of the author's keyboard |
+| `tools/wb32-*/*.patch` | patches for `WestberryTech/wb32-dfu-updater` (commit 656f6a5) |

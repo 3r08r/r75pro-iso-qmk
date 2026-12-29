@@ -30,7 +30,7 @@ if ! in_bootloader; then
     wait_for 10 in_bootloader || die "no bootloader. By hand: cable out, switch in the middle, hold the button under the space bar, cable in"
 fi
 read -r _ bus _ dev _ <<<"$(bootloader_line)"
-[ -w "$usb/$bus/${dev%:}" ] || die "no write access to $usb/$bus/${dev%:} (udev rule /etc/udev/rules.d/60-wb32-dfu.rules)"
+[ -w "$usb/$bus/${dev%:}" ] || die "no write access to $usb/$bus/${dev%:} (install udev/60-r75pro.rules, see README)"
 
 "$tool" -s 0x08000000 -D "$image" </dev/null || die "writing failed. The keyboard stays in the bootloader, run flash.sh again"
 "$tool" -R </dev/null || die "written, but the reset failed. Unplug the cable and plug it in again"
