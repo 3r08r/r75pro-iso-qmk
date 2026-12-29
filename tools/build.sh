@@ -18,3 +18,5 @@ done
 make -C "$qmk" rk/r75pro_iso:default -j"$(nproc)"
 mkdir -p build/out
 cp "$qmk/rk_r75pro_iso_default.bin" build/out/r75pro_iso.bin
+# flash.sh refuses a short image that does not match this, such as a half-copied one
+(cd build/out && sha256sum r75pro_iso.bin >r75pro_iso.bin.sha256)

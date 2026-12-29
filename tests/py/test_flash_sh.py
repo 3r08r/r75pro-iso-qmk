@@ -1,4 +1,5 @@
 """flash.sh run in a copy of tools/ with a fake lsusb, bootloader.py and DFU tool."""
+import hashlib
 import os
 import shutil
 import struct
@@ -12,7 +13,11 @@ GOOD = struct.pack("<II", 0x20000400, 0x080001B9) + bytes(512)
 FAKE_BOOTLOADER = """import os, sys
 tmp = os.environ["FAKE"]
 open(tmp + "/log", "a").write(" ".join(["bootloader"] + sys.argv[1:]) + "\\n")
-if not sys.argv[1:] and not os.environ.get("NO_DFU"):
+if sys.argv[1:] == ["--product"]:
+    if os.path.exists(tmp + "/dfu"):
+        sys.exit(1)
+    print(os.environ.get("PRODUCT", "R75 Pro ISO"))
+elif not sys.argv[1:] and not os.environ.get("NO_DFU"):
     open(tmp + "/dfu", "w").close()
 """
 FAKE_FLASH = """#!/bin/sh
@@ -34,8 +39,9 @@ class FlashScriptTest(unittest.TestCase):
         os.makedirs(f"{self.tmp}/tools/wb32-flash")
         os.makedirs(f"{self.tmp}/bin")
         os.makedirs(f"{self.tmp}/usb/001")
-        for name in ("flash.sh", "check_image.py"):
-            shutil.copy(os.path.join(TOOLS, name), f"{self.tmp}/tools/{name}")
+        for name in ("flash.sh", "dfu.sh", "check_image.py"):
+            if os.path.exists(os.path.join(TOOLS, name)):
+                shutil.copy(os.path.join(TOOLS, name), f"{self.tmp}/tools/{name}")
         for path, text in (("tools/bootloader.py", FAKE_BOOTLOADER),
                            ("tools/wb32-flash/wb32-flash", FAKE_FLASH),
                            ("bin/lsusb", FAKE_LSUSB), ("usb/001/005", "")):
@@ -45,6 +51,8 @@ class FlashScriptTest(unittest.TestCase):
         self.image = f"{self.tmp}/image.bin"
         with open(self.image, "wb") as f:
             f.write(GOOD)
+        with open(self.image + ".sha256", "w") as f:
+            f.write(f"{hashlib.sha256(GOOD).hexdigest()}  image.bin\n")
 
     def run_flash(self, **extra):
         env = dict(os.environ, FAKE=self.tmp, USB_ROOT=f"{self.tmp}/usb",
@@ -60,8 +68,8 @@ class FlashScriptTest(unittest.TestCase):
     def test_order_on_success(self):
         code, log = self.run_flash()
         self.assertEqual(code, 0)
-        self.assertEqual(log, ["bootloader", f"flash -s 0x08000000 -D {self.image}", "flash -R",
-                               "bootloader --present"])
+        self.assertEqual(log, ["bootloader --product", "bootloader", f"flash -s 0x08000000 -D {self.image}",
+                               "flash -R", "bootloader --present"])
 
     def test_truncated_file_never_reaches_the_bootloader(self):
         with open(self.image, "wb") as f:
@@ -79,12 +87,34 @@ class FlashScriptTest(unittest.TestCase):
         os.remove(f"{self.tmp}/usb/001/005")
         code, log = self.run_flash()
         self.assertNotEqual(code, 0)
-        self.assertEqual(log, ["bootloader"])
+        self.assertEqual(log, ["bootloader --product", "bootloader"])
 
     def test_no_write_when_the_bootloader_does_not_appear(self):
         code, log = self.run_flash(NO_DFU="1")
         self.assertNotEqual(code, 0)
-        self.assertEqual(log, ["bootloader"])
+        self.assertEqual(log, ["bootloader --product", "bootloader"])
+
+    def backup(self, size):
+        os.makedirs(f"{self.tmp}/backup", exist_ok=True)
+        with open(f"{self.tmp}/backup/stock-firmware-e485.bin", "wb") as f:
+            f.write((GOOD + bytes(262144))[:size])
+
+    def test_original_firmware_is_not_replaced_without_a_complete_backup(self):
+        code, log = self.run_flash(PRODUCT="R75Pro")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(log, ["bootloader --product"])
+        self.backup(1000)
+        self.assertNotEqual(self.run_flash(PRODUCT="R75Pro")[0], 0)
+
+    def test_original_firmware_is_replaced_once_it_is_backed_up(self):
+        self.backup(262144)
+        code, log = self.run_flash(PRODUCT="R75Pro")
+        self.assertEqual(code, 0)
+        self.assertIn("flash -R", log)
+
+    def test_recovery_from_the_bootloader_needs_no_backup(self):
+        open(f"{self.tmp}/dfu", "w").close()
+        self.assertEqual(self.run_flash(PRODUCT="R75Pro")[0], 0)
 
 
 if __name__ == "__main__":

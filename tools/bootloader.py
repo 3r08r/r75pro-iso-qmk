@@ -3,6 +3,7 @@
 
   bootloader.py            send the jump
   bootloader.py --present  exit 0 if the keyboard is connected by cable
+  bootloader.py --product  print the name of the keyboard on the cable ("R75Pro": original firmware)
 
 The 2.4G dongle has the same USB id as the keyboard and, once paired with the own firmware,
 the same product name ("R75Pro" is the stock name, "R75 Pro ISO" the own one). The two differ in
@@ -56,8 +57,14 @@ def raw_hid_node(sysfs="/sys"):
 def main():
     if sys.argv[1:] == ["--present"]:
         sys.exit(0 if cable_present() else 1)
+    if sys.argv[1:] == ["--product"]:
+        product = cable_product()
+        if product is None:
+            sys.exit(1)
+        print(product)
+        return
     if sys.argv[1:]:
-        sys.exit("usage: bootloader.py [--present]")
+        sys.exit("usage: bootloader.py [--present | --product]")
     path = raw_hid_node()
     if path is None:
         sys.exit("No keyboard on the cable. Put the switch on USB and plug the cable in (again).")

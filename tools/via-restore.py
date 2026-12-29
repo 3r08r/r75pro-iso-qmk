@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the keymap and knob of a via-backup.py file back to the keyboard (over the cable).
+"""Write keymap, knob and macros of a via-backup.py file back to the keyboard (over the cable).
 
   via-restore.py <backup.json>
 """
@@ -20,6 +20,29 @@ def check_product(backup, product):
                            "Their custom keycodes differ, nothing was written.")
 
 
+def restore_macros(command, backup) -> int:
+    """Write the blocks of the macro buffer that differ. Returns how many were written."""
+    saved = bytes.fromhex(backup.get("macro_buffer_hex", ""))
+    if not saved:
+        return 0
+    size = int.from_bytes(command(0x0D)[1:3], "big")
+    if any(saved[size:]):
+        raise RuntimeError(f"keys are restored, but the macros in this backup do not fit into the keyboard's "
+                           f"{size} bytes of macro memory: they were not written")
+    wanted = saved[:size].ljust(size, b"\0")
+    changed = 0
+    for offset in range(0, size, 28):
+        block = wanted[offset:offset + 28]
+        where = (offset >> 8, offset & 0xFF, len(block))
+        if command(0x0E, *where)[4:4 + len(block)] == block:
+            continue
+        command(0x0F, *where, *block)
+        if command(0x0E, *where)[4:4 + len(block)] != block:
+            raise RuntimeError(f"the macro block at byte {offset} did not stick")
+        changed += 1
+    return changed
+
+
 def restore(command, backup) -> int:
     """Write every entry that differs and read it back. command(*bytes) sends one VIA packet."""
     entries = []
@@ -37,7 +60,7 @@ def restore(command, backup) -> int:
         if int.from_bytes(command(get, *where)[4:6], "big") != code:
             raise RuntimeError(f"command 0x{put:02X} at {where}: 0x{code:04X} did not stick")
         changed += 1
-    return changed
+    return changed + restore_macros(command, backup)
 
 
 def main():

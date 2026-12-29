@@ -14,8 +14,12 @@ VID_PID = "0000342D:0000E485"
 ROWS, COLS = 6, 15
 
 
-def find_raw_hid():
-    for node in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+def find_raw_hid(sysfs="/sys"):
+    """The keyboard's VIA interface: on the cable if it is there, otherwise through the dongle."""
+    cable = bootloader.raw_hid_node(sysfs)
+    if cable:
+        return cable
+    for node in sorted(glob.glob(f"{sysfs}/class/hidraw/hidraw*")):
         with open(node + "/device/uevent") as f:
             if VID_PID not in f.read():
                 continue
@@ -47,7 +51,9 @@ def read_buffer(fd, cmd, size):
 
 
 def main():
-    path = find_raw_hid()
+    path = bootloader.raw_hid_node()
+    if path is None:
+        sys.exit("No keyboard on the cable. Put the switch on USB and plug the cable in (again).")
     fd = os.open(path, os.O_RDWR)
     version = command(fd, 0x01)
     layers = command(fd, 0x11)[1]
@@ -70,7 +76,7 @@ def main():
     result = {
         "taken_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         # custom keycodes differ between stock and own firmware, via-restore.py checks this
-        "product": bootloader.cable_product() if path == bootloader.raw_hid_node() else "unknown",
+        "product": bootloader.cable_product(),
         "via_protocol": int.from_bytes(version[1:3], "big"),
         "layers": layers,
         "keymap": keymap,
