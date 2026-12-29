@@ -60,7 +60,7 @@ class LightsTest(unittest.TestCase):
         self.assertEqual(self.colors(1), before)
 
     def test_live_key_is_accepted(self):
-        reply = self.request(SET, 0, LIVE_KEYS, 10, 0, 1, 0, 255, 0, 0)  # Esc red for 1 s
+        reply = self.request(SET, 0, LIVE_KEYS, 10, 0, 1, 22, 255, 0, 0)  # Esc (LED 22) red for 1 s
         self.assertNotEqual(reply[0], REJECTED)
 
     def test_fourth_profile_is_rejected(self):

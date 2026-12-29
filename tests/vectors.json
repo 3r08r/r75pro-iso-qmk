@@ -1,0 +1,14 @@
+[
+  {"name": "info", "call": "info_request", "args": [], "packets": ["08 00 40"]},
+  {"name": "show profile 3", "call": "show", "args": [2], "packets": ["07 00 42 02"]},
+  {"name": "show no profile", "call": "show", "args": [null], "packets": ["07 00 42 ff"]},
+  {"name": "revert", "call": "revert", "args": [], "packets": ["07 00 43"]},
+  {"name": "save", "call": "save", "args": [], "packets": ["09 00"]},
+  {"name": "read eight colours", "call": "profile_get", "args": [1, 8, 8], "packets": ["08 00 41 01 08 08"]},
+  {"name": "one profile colour", "call": "profile_set", "args": [0, [[255, 0, 0]]], "packets": ["07 00 41 00 00 01 ff 00 00"]},
+  {"name": "esc red for 10 s", "call": "live_keys", "args": [[[22, [255, 0, 0]]], 10], "packets": ["07 00 45 64 00 01 16 ff 00 00"]},
+  {"name": "clear all live", "call": "live_clear", "args": [null], "packets": ["07 00 46 00"]},
+  {"name": "clear two", "call": "live_clear", "args": [[22, 21]], "packets": ["07 00 46 02 16 15"]},
+  {"name": "palette", "call": "palette", "args": [[[255, 0, 0], [0, 255, 0]]], "packets": ["07 00 47 00 02 ff 00 00 00 ff 00"]},
+  {"name": "three nibbles", "call": "frame", "args": [[0, 15, 1], 10], "packets": ["07 00 48 0a 03 0f 10"]}
+]
