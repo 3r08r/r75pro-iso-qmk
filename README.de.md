@@ -186,7 +186,10 @@ Foam-Streifen. Leertaste abziehen und den Streifen herausnehmen.
 ## Bekannte Grenzen
 
 - Bluetooth stammt aus dem Treiber des Herstellers und ist mit dieser Firmware nicht getestet.
-- Die Akkulaufzeit im Vergleich zum Original ist nicht gemessen.
+- **Akku:** Ein Farbprofil lässt seine LEDs dauerhaft leuchten. Das kostet viel mehr als die
+  Reaktiv-Effekte, die bis zum Tippen dunkel sind (zum Beispiel Solid Multisplash). Im Akkubetrieb
+  mit Fn+`#` zu so einem Effekt zurückgehen oder nicht benötigte Tasten schwarz färben. Beim
+  Verbinden schaltet der Editor auf ein Profil. Die Akkulaufzeit ist nicht gemessen.
 - Speichert VIA eine Einstellung, werden auch ungespeicherte Farbprofile mit gespeichert.
 
 ## Funktempo
