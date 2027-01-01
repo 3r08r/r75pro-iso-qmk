@@ -48,6 +48,15 @@ static void start(const char *name, bool on) {
 }
 
 int main(void) {
+    // the Win LED shows Snap Tap only while the backlight is off and the keyboard is awake:
+    // lit in sleep it would drain the battery for days
+    start("marker_off", false);
+    CHECK(!snaptap_marker_led(false, true));
+    start("marker_on", true);
+    CHECK(snaptap_marker_led(false, true));
+    CHECK(!snaptap_marker_led(true, true));
+    CHECK(!snaptap_marker_led(false, false));
+
     start("off_passes", false);
     CHECK(snaptap_process(A, true));
     CHECK(snaptap_process(D, true));

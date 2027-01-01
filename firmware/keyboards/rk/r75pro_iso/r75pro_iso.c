@@ -778,11 +778,13 @@ void housekeeping_task_user(void) {
     }
 
     // without backlight Snap Tap shows on the Win LED, otherwise it could be on unnoticed
+    // Asleep, the backlight counts as off too: leave the LEDs as the power-down set them
     static bool win_led_taken = false;
-    if (snaptap_enabled() && !rgb_matrix_is_enabled()) {
+    bool        awake         = lpwr_get_state() == LPWR_NORMAL;
+    if (snaptap_marker_led(rgb_matrix_is_enabled(), awake)) {
         set_pin_status(LED_WIN_PIN, LED_PIN_ON_STATE);
         win_led_taken = true;
-    } else if (win_led_taken) {
+    } else if (win_led_taken && awake) {
         bool win_locked = !keymap_is_mac_system() && keymap_config.no_gui;
         set_pin_status(LED_WIN_PIN, win_locked ? LED_PIN_ON_STATE : !LED_PIN_ON_STATE);
         win_led_taken = false;

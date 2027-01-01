@@ -15,4 +15,6 @@ void snaptap_init(const snaptap_io_t *io);
 bool snaptap_process(uint16_t keycode, bool pressed); // false: the module has handled the key
 void snaptap_set(bool on);
 bool snaptap_enabled(void);
+// without backlight the Win LED stands in for the red WASD keys, but never while asleep
+bool snaptap_marker_led(bool backlight_on, bool awake);
 void snaptap_reset(void); // off, nothing held

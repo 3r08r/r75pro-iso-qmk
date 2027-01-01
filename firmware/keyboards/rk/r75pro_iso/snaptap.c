@@ -43,6 +43,10 @@ bool snaptap_enabled(void) {
     return enabled;
 }
 
+bool snaptap_marker_led(bool backlight_on, bool awake) {
+    return enabled && !backlight_on && awake;
+}
+
 void snaptap_set(bool on) {
     if (on == enabled) return;
     enabled = on;
