@@ -188,8 +188,9 @@ Foam-Streifen. Leertaste abziehen und den Streifen herausnehmen.
 - Bluetooth stammt aus dem Treiber des Herstellers und ist mit dieser Firmware nicht getestet.
 - **Akku:** Ein Farbprofil lässt seine LEDs dauerhaft leuchten. Das kostet viel mehr als die
   Reaktiv-Effekte, die bis zum Tippen dunkel sind (zum Beispiel Solid Multisplash). Im Akkubetrieb
-  mit Fn+`#` zu so einem Effekt zurückgehen oder nicht benötigte Tasten schwarz färben. Beim
-  Verbinden schaltet der Editor auf ein Profil. Die Akkulaufzeit ist nicht gemessen.
+  mit Fn+`#` zu so einem Effekt zurückgehen, mit Fn+↓ dunkler stellen oder nicht benötigte Tasten
+  schwarz färben. Beim Verbinden schaltet der Editor auf ein Profil. Profile und Live-Farben sind
+  höchstens so hell wie die eingebauten Effekte. Die Akkulaufzeit ist nicht gemessen.
 - Speichert VIA eine Einstellung, werden auch ungespeicherte Farbprofile mit gespeichert.
 
 ## Funktempo

@@ -5,7 +5,7 @@
 // Left out: on-keyboard colour recording, vendor test keys, the debounce toggle.
 
 #include QMK_KEYBOARD_H
-#include "lights.h"
+#include "lights_level.h"
 #include "linkdrop.h"
 #include "snaptap.h"
 #include "stock_rgb.h"
@@ -808,7 +808,7 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
     for (uint8_t i = led_min; i < led_max; i++) {
         lights_rgb_t c;
         if (lights_live_color(i, now, &c)) {
-            c = lights_scale(c, rgb_matrix_get_val(), RGB_MATRIX_MAXIMUM_BRIGHTNESS);
+            c = lights_at_brightness(c);
             rgb_matrix_set_color(i, c.r, c.g, c.b);
         }
     }

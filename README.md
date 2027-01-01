@@ -193,8 +193,9 @@ Pull off the space bar cap and take the strip out.
 - Bluetooth comes from the vendor's driver and has not been tested with this firmware.
 - **Battery:** a colour profile keeps its LEDs lit all the time, which costs far more than the
   reactive effects that are dark until you type (Solid Multisplash, for example). On battery, go back
-  to such an effect with Fn+`#`, or paint the keys you do not need black. Connecting the editor
-  switches to a profile. Battery life has not been measured.
+  to such an effect with Fn+`#`, lower the brightness with Fn+↓, or paint the keys you do not need
+  black. Connecting the editor switches to a profile. Profiles and live colours stop at the same
+  brightness as the built-in effects. Battery life has not been measured.
 - Saving a setting in VIA also stores unsaved colour profile edits.
 - Editor and `r75` messages are German only.
 

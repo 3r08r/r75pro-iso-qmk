@@ -2,6 +2,34 @@
 #include <string.h>
 #include "lights.h"
 
+// The profile effect as QMK builds it, with stand-ins for the parts of QMK it uses.
+typedef struct { uint8_t h, s, v; } hsv_t;
+typedef struct { uint8_t r, g, b; } rgb_t;
+typedef struct { int iter; } effect_params_t;
+#define RGB_MATRIX_EFFECT(name)
+#define RGB_MATRIX_CUSTOM_EFFECT_IMPLS
+#define RGB_MATRIX_MAXIMUM_BRIGHTNESS 100
+#define RGB_MATRIX_USE_LIMITS(min, max) \
+    (void)params;                       \
+    uint8_t min = 0, max = LIGHTS_LEDS
+static uint8_t brightness;
+static uint8_t driven[LIGHTS_LEDS][3];
+static uint8_t rgb_matrix_get_val(void) {
+    return brightness;
+}
+// points of the CIE1931 curve QMK puts a grey through
+__attribute__((unused)) static rgb_t hsv_to_rgb(hsv_t hsv) {
+    uint8_t v = hsv.v == 100 ? 28 : hsv.v == 50 ? 8 : 0;
+    return (rgb_t){v, v, v};
+}
+static void rgb_matrix_set_color(int i, uint8_t r, uint8_t g, uint8_t b) {
+    driven[i][0] = r, driven[i][1] = g, driven[i][2] = b;
+}
+static bool rgb_matrix_check_finished_leds(uint8_t led_max) {
+    return led_max < LIGHTS_LEDS;
+}
+#include "rgb_matrix_kb.inc"
+
 static lights_saved_t disk;
 static int            stored_active_calls, stored_profiles_calls;
 static uint8_t        stored_active;
@@ -169,6 +197,18 @@ int main(void) {
     CHECK(is(lights_scale((lights_rgb_t){200, 100, 7}, 0, 200), 0, 0, 0));
     CHECK(is(lights_scale((lights_rgb_t){200, 100, 7}, 200, 200), 200, 100, 7));
     CHECK(is(lights_scale((lights_rgb_t){200, 100, 7}, 1, 0), 0, 0, 0));
+
+    // a profile may not drive an LED harder than a built-in effect at the same brightness
+    start("profile_brightness");
+    memset(&disk, 0xFF, sizeof(disk)); // all white
+    disk.active = 0;
+    lights_init(&storage);
+    for (uint8_t i = 0; i < 3; i++) {
+        brightness = (const uint8_t[]){100, 50, 0}[i];
+        uint8_t ceiling = (const uint8_t[]){28, 8, 0}[i];
+        PROFILE(&(effect_params_t){0});
+        CHECK(driven[0][0] == ceiling && driven[0][1] == ceiling && driven[81][2] == ceiling);
+    }
 
     start("not_ours");
     CHECK(!lights_is_packet((const uint8_t[32]){0x01}));
